@@ -166,7 +166,11 @@ private struct Flow: View {
 private struct HueStart: View {
     @ObservedObject var play: HuePlay
     var invite: String?
-    @State private var joining = false, teams = false, name = Store.name, code = "", pin = ""
+    @State private var joining = false
+    @State private var teams = false
+    @State private var name = Store.name
+    @State private var code = ""
+    @State private var pin = ""
     var body: some View {
         ScrollView {
             VStack(spacing: 17) {

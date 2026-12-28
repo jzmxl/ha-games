@@ -21,7 +21,10 @@ struct LetterTile: View {
 struct WordsHome: View {
     @StateObject private var home = TangleHome()
     @EnvironmentObject var router: Router
-    @State private var name = Store.name, pin = "", leaders = false, help = false
+    @State private var name = Store.name
+    @State private var pin = ""
+    @State private var leaders = false
+    @State private var help = false
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
@@ -72,7 +75,8 @@ struct SheetPage<V: View>: View {
     }
 }
 private struct Leaders: View {
-    @State private var list: [TangleLeader]?, trouble = ""
+    @State private var list: [TangleLeader]?
+    @State private var trouble = ""
     var body: some View {
         SheetPage(title: "Leaderboard") {
             if let list {

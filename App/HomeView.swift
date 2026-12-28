@@ -150,7 +150,9 @@ struct LobbyView<R: DuelRules, Options: View>: View {
 
 struct JoinView: View {
     @EnvironmentObject var router: Router
-    @State private var text = "", name = Store.name, game = Game.checkers
+    @State private var text = ""
+    @State private var name = Store.name
+    @State private var game = Game.checkers
     private var digits: Bool { text.count == 4 && text.allSatisfy(\.isNumber) }
     private var letters: Bool { text.count == 4 && Code.clean(text) != nil }
     @StateObject private var words = TangleHome()
@@ -191,7 +193,12 @@ struct JoinView: View {
 }
 
 struct SettingsView: View {
-    @State private var name = Store.name, server = Host.base, sound = Feel.sound, touch = Feel.touch, state = "", checking = false
+    @State private var name = Store.name
+    @State private var server = Host.base
+    @State private var sound = Feel.sound
+    @State private var touch = Feel.touch
+    @State private var state = ""
+    @State private var checking = false
     var body: some View {
         Form { Group {
             Section("Your name") { TextField("Name", text: $name).textContentType(.nickname).autocorrectionDisabled().onChange(of: name) { v in if v.count > 12 { name = String(v.prefix(12)) }; Store.name = name } }
