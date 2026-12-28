@@ -2,21 +2,33 @@ name: Build iPhone app
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   build:
-    runs-on: macos-15-intel # the Apple silicon ones were all busy
+    # GitHub can run short of Macs, so this queues for three kinds and only the first to start does the work.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
+      - name: First one here does the work
+        id: first
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mine="build (${{ matrix.mac }})"
+          first=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" -q '[.jobs[]|select(.runner_name != null and .runner_name != "" and .conclusion != "cancelled")]|sort_by(.started_at,.id)|.[0].name')
+          echo "first: $first, mine: $mine"; [ "$first" = "$mine" ] && echo "go=yes" >> "$GITHUB_OUTPUT" || true
       - uses: actions/checkout@v4
+        if: steps.first.outputs.go == 'yes'
       - name: Check the code first
+        if: steps.first.outputs.go == 'yes'
         run: |
           mkdir -p out && set -o pipefail
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)" 2>/dev/null || true
           xcodebuild -version | tee out/log.txt
           swiftc -typecheck -swift-version 5 -D DEBUG -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios16.0-simulator App/*.swift Core/*.swift 2>&1 | tee -a out/log.txt
       - name: Build for iPhone
+        if: steps.first.outputs.go == 'yes'
         run: |
           set -o pipefail
           brew install xcodegen >/dev/null && xcodegen generate
@@ -25,6 +37,7 @@ jobs:
           mkdir -p ipa/Payload && cp -R dd/Build/Products/Release-iphoneos/HAGames.app ipa/Payload/
           (cd ipa && zip -qry ../out/Games.ipa Payload && unzip -tq ../out/Games.ipa)
       - name: Open every screen in a simulator
+        if: steps.first.outputs.go == 'yes'
         run: |
           xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
@@ -40,10 +53,11 @@ jobs:
           done
           cp ~/Library/Logs/DiagnosticReports/HAGames*.ips out/ 2>/dev/null || true
       - name: Keep the results
-        if: always()
+        if: always() && steps.first.outputs.go == 'yes'
         run: |
           cd out && git init -q -b build-output && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output
       - name: Publish the app
+        if: steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "v1.0-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 1.0 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."
