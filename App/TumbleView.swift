@@ -54,7 +54,7 @@ private struct Level: View {
                     let hot = play.wobble > 0.62
                     ZStack {
                         Capsule().fill(Ink.raise); Rectangle().fill(Ink.line).frame(width: 2).offset(x: -22); Rectangle().fill(Ink.line).frame(width: 2).offset(x: 22)
-                        Capsule().fill(hot ? Ink.warn : play.wobble > 0.28 ? Ink.purple : Ink.good).frame(width: 34, height: 15).offset(x: play.sway * (g.size.width / 2 - 20))
+                        Capsule().fill(hot ? Ink.warn : play.wobble > 0.28 ? Ink.purple : Ink.good).frame(width: 34, height: 15).offset(x: CGFloat(play.sway) * (g.size.width / 2 - 20))
                     }
                 }.frame(height: 26)
             }.padding(.horizontal, 15).padding(.vertical, 10).background(Ink.cell.opacity(0.95), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
