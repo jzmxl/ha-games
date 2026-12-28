@@ -6,8 +6,8 @@ permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: macos-15-intel # the Apple silicon ones were all busy
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Check the code first
@@ -26,7 +26,7 @@ jobs:
           (cd ipa && zip -qry ../out/Games.ipa Payload && unzip -tq ../out/Games.ipa)
       - name: Open every screen in a simulator
         run: |
-          xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
+          xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
           xcrun simctl install "$ID" sim/Build/Products/Debug-iphonesimulator/HAGames.app
