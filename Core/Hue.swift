@@ -90,6 +90,10 @@ public final class HuePlay: Live {
         ticker = Ticker(every: 0.2) { [weak self] in self?.tick() }
         watch = NotificationCenter.default.addObserver(forName: Host.woke, object: nil, queue: nil) { [weak self] _ in if let self, self.playing { self.connect() } }
     }
+    #if DEBUG
+    /// A sample game that never talks to the server.
+    public init(sample: String) { super.init(); if let j = JSON(sample), let s = State(j) { take(s) }; if s?.phase == "question" { sel = ["Red", "Yellow", "Black"] } }
+    #endif
     deinit { if let watch { NotificationCenter.default.removeObserver(watch) }; feed?.close() }
     public var playing: Bool { !token.isEmpty }
     public var isHost: Bool { s != nil && s!.host == s!.you }

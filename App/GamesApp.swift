@@ -109,6 +109,11 @@ enum Shots {
         case "hue": r.open(.hue(nil))
         case "words": r.open(.words)
         case "online": r.open(.online(.checkers))
+        case "word-demo": r.open(.word("demo", nil))
+        case "hue-lobby": r.open(.hue("demo-lobby"))
+        case "hue-question": r.open(.hue("demo-question"))
+        case "hue-reveal": r.open(.hue("demo-reveal"))
+        case "hue-over": r.open(.hue("demo-over"))
         default: if let x = Router.read(s) { r.open(x) }
         }
     }

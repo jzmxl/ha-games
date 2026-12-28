@@ -26,7 +26,13 @@ struct HueView: View {
     @StateObject private var play: HuePlay
     @EnvironmentObject var router: Router
     @State private var leaving = false
-    init(code: String?) { self.code = code; _play = StateObject(wrappedValue: HuePlay(invite: code)) }
+    init(code: String?) { self.code = code; _play = StateObject(wrappedValue: HueView.make(code)) }
+    private static func make(_ c: String?) -> HuePlay {
+        #if DEBUG
+        switch c { case "demo-lobby": return HuePlay(sample: Demo.lobby); case "demo-question": return HuePlay(sample: Demo.question); case "demo-reveal": return HuePlay(sample: Demo.reveal); case "demo-over": return HuePlay(sample: Demo.over); default: break }
+        #endif
+        return HuePlay(invite: c)
+    }
     var body: some View {
         Group {
             if let s = play.s {

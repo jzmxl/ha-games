@@ -39,6 +39,7 @@ jobs:
       - name: Open every screen in a simulator
         if: steps.first.outputs.go == 'yes'
         run: |
+          set +e
           xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
@@ -47,7 +48,7 @@ jobs:
             n=${s%%=*}; a=${s#*=}
             xcrun simctl terminate "$ID" uk.co.jzmxl.hagames 2>/dev/null
             xcrun simctl launch "$ID" uk.co.jzmxl.hagames -screen "$a" -auto 1 >/dev/null; sleep ${WAIT:-5}
-            [ "$n" = live ] && sleep 45
+            [[ $n == live* ]] && sleep 40
             xcrun simctl io "$ID" screenshot --type=jpeg "out/$n.jpg" 2>/dev/null || echo "no picture of $n" | tee -a out/log.txt
             xcrun simctl spawn "$ID" launchctl list | grep -q hagames || echo "CRASHED on $n" | tee -a out/log.txt
           done

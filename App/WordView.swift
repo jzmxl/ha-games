@@ -127,7 +127,13 @@ struct WordView: View {
     @State private var hint: TanglePlay.Hint?
     @State private var leaving = false
     @State private var name = Store.name
-    init(code: String, seat: String?) { _play = StateObject(wrappedValue: TanglePlay(code: code, seat: seat)) }
+    init(code: String, seat: String?) { _play = StateObject(wrappedValue: WordView.make(code, seat)) }
+    private static func make(_ c: String, _ seat: String?) -> TanglePlay {
+        #if DEBUG
+        if c == "demo" { return TanglePlay(sample: Demo.rules, Demo.words) }
+        #endif
+        return TanglePlay(code: c, seat: seat)
+    }
     var body: some View {
         Group {
             if let g = play.gone { VStack(spacing: 14) { Text(g).multilineTextAlignment(.center); Button("Back") { router.back() }.pill(.go).frame(width: 180) }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity) } else if let s = play.s, let r = play.r {

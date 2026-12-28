@@ -127,6 +127,15 @@ public final class TanglePlay: Live {
         watch = NotificationCenter.default.addObserver(forName: Host.woke, object: nil, queue: nil) { [weak self] _ in guard let self, let p = self.poll else { return }; self.nudged = true; p.cancel() }
         boot()
     }
+    #if DEBUG
+    /// A sample game that never talks to the server.
+    public init(sample rules: String, _ game: String) {
+        code = "sample"; super.init(); shut = true
+        guard let a = JSON(rules), let b = JSON(game) else { return }
+        r = TangleRules(a); take(b)
+        if let i = s?.board.keys.sorted().first, i + 13 * 9 < 169, rack.count > 1 { placed = [Down(id: rack[0].id, l: rack[0].l == "?" ? "A" : rack[0].l, wild: rack[0].l == "?", at: 13 * 11 + 5)]; preview = Preview(words: [("SAMPLE", 14)], score: 14) }
+    }
+    #endif
     deinit { if let watch { NotificationCenter.default.removeObserver(watch) }; poll?.cancel() }
     private func boot() {
         Web.ask("/tanglewords/api/rules") { [weak self] x in
