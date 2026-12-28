@@ -1,0 +1,17 @@
+home=home
+join=join
+settings=settings
+checkers-menu=checkers-menu
+checkers-setup=checkers-setup
+checkers=checkers
+noughts-menu=noughts-menu
+noughts-setup=noughts-setup
+nine=nine
+big=big
+ladder=ladder
+daily=daily
+tumble-menu=tumble-menu
+tumble=tumble
+hue=hue
+words=words
+online=online

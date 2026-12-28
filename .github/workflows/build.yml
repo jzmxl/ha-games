@@ -1,0 +1,49 @@
+name: Build iPhone app
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the code first
+        run: |
+          mkdir -p out && set -o pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)" 2>/dev/null || true
+          xcodebuild -version | tee out/log.txt
+          swiftc -typecheck -swift-version 5 -D DEBUG -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios16.0-simulator App/*.swift Core/*.swift 2>&1 | tee -a out/log.txt
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | grep -E "error|warning: .*App|BUILD" | tee -a out/log.txt
+          mkdir -p ipa/Payload && cp -R dd/Build/Products/Release-iphoneos/HAGames.app ipa/Payload/
+          (cd ipa && zip -qry ../out/Games.ipa Payload && unzip -tq ../out/Games.ipa)
+      - name: Open every screen in a simulator
+        run: |
+          xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl install "$ID" sim/Build/Products/Debug-iphonesimulator/HAGames.app
+          for s in $(cat .github/screens.txt); do
+            n=${s%%=*}; a=${s#*=}
+            xcrun simctl terminate "$ID" uk.co.jzmxl.hagames 2>/dev/null
+            xcrun simctl launch "$ID" uk.co.jzmxl.hagames -screen "$a" -auto 1 >/dev/null; sleep ${WAIT:-5}
+            [ "$n" = live ] && sleep 45
+            xcrun simctl io "$ID" screenshot --type=jpeg "out/$n.jpg" 2>/dev/null || echo "no picture of $n" | tee -a out/log.txt
+            xcrun simctl spawn "$ID" launchctl list | grep -q hagames || echo "CRASHED on $n" | tee -a out/log.txt
+          done
+          cp ~/Library/Logs/DiagnosticReports/HAGames*.ips out/ 2>/dev/null || true
+      - name: Keep the results
+        if: always()
+        run: |
+          cd out && git init -q -b build-output && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output
+      - name: Publish the app
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v1.0-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 1.0 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."
