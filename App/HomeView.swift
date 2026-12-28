@@ -18,6 +18,7 @@ struct Badge: View {
             case .hueknew: ForEach(0..<6, id: \.self) { i in Circle().fill(Hue.fill(["Red", "Orange", "Yellow", "Green", "Blue", "Purple"][i])).frame(width: size * 0.2, height: size * 0.2).offset(y: -size * 0.25).rotationEffect(.degrees(Double(i) * 60)) }
             case .noughts: HStack(spacing: size * 0.04) { Mark(p: 0).frame(width: size * 0.36, height: size * 0.36); Mark(p: 1).frame(width: size * 0.36, height: size * 0.36) }
             case .checkers: Disc(p: 1).frame(width: size * 0.5, height: size * 0.5).offset(x: size * 0.13, y: -size * 0.11); Disc(p: 0, king: true).frame(width: size * 0.58, height: size * 0.58).offset(x: -size * 0.1, y: size * 0.1)
+            default: ArcadeBadge(game: game, size: size)
             }
         }.frame(width: size, height: size).accessibilityHidden(true)
     }
@@ -29,7 +30,7 @@ struct HomeView: View {
     @State private var last: (Game, String)?
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(spacing: 18) {
                 if let (g, c) = last {
                     Button { carryOn(g, c) } label: {
                         HStack(spacing: 13) {
@@ -40,22 +41,23 @@ struct HomeView: View {
                     }.buttonStyle(Press())
                     .contextMenu { Button("Forget this table", role: .destructive) { Store.remember(g.rawValue, nil); withAnimation { last = nil } } }
                 }
-                Button { router.go(.menu(.tumble)) } label: {
-                    HStack(spacing: 15) { Badge(game: .tumble, size: 62); words(.tumble); Spacer(minLength: 0) }.padding(16).frame(maxWidth: .infinity).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
-                }.buttonStyle(Press())
-                ForEach([[Game.tanglewords, .hueknew], [.noughts, .checkers]], id: \.self) { row in HStack(alignment: .top, spacing: 12) {
-                    ForEach(row) { g in
-                        Button { router.go(g == .tanglewords ? .words : g == .hueknew ? .hue(nil) : .menu(g)) } label: {
-                            VStack(alignment: .leading, spacing: 12) { Badge(game: g, size: 52); words(g) }.padding(16).frame(maxWidth: .infinity, minHeight: 156, maxHeight: .infinity, alignment: .topLeading).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
-                        }.buttonStyle(Press())
+                ForEach(HomeView.shelves, id: \.name) { shelf in
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text(shelf.name).font(.system(.headline, design: .rounded)).foregroundStyle(Ink.dim).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 10) {
+                            ForEach(shelf.games) { g in
+                                Button { router.go(g == .tanglewords ? .words : g == .hueknew ? .hue(nil) : .menu(g)) } label: {
+                                    VStack(spacing: 9) { Badge(game: g, size: 58); Text(g.title).font(.system(.subheadline, design: .rounded).weight(.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 38, alignment: .top) }
+                                        .padding(.horizontal, 6).padding(.top, 14).padding(.bottom, 6).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
+                                }.buttonStyle(Press())
+                            }
+                        }
                     }
-                }.fixedSize(horizontal: false, vertical: true) }
+                }
             }.page().padding(.top, 6)
         }.midnight().navigationTitle("Games").onAppear(perform: look)
     }
-    private func words(_ g: Game) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(g.title).font(.system(.headline, design: .rounded)); Text(g.note).font(.system(.subheadline, design: .rounded)).foregroundStyle(Ink.dim) }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-    }
+    private static let shelves: [(name: String, games: [Game])] = [("Board games", [.chess, .checkers, .four, .noughts, .ludo, .snakes, .sea]), ("Skill", [.tumble, .darts, .carrom]), ("Cards, words and quizzes", [.cards, .tanglewords, .hueknew])]
     private func look() {
         let j = Store.json("last")
         if let g = j["game"].str.flatMap(Game.init), let c = j["code"].str, now() - (j["at"].int ?? 0) < 3 * 3_600_000 { last = (g, c) } else { last = nil }
@@ -72,7 +74,7 @@ struct MenuView: View {
         ScrollView {
             VStack(spacing: 11) {
                 Badge(game: game, size: 104).padding(.top, 8).padding(.bottom, 10)
-                Button { router.go(.online(game)) } label: { MenuRow(icon: "globe", title: "Play online", note: "Send a link, no login needed", main: true) }.buttonStyle(Press())
+                if game.isArcade { ArcadeMenu(game: game) } else { Button { router.go(.online(game)) } label: { MenuRow(icon: "globe", title: "Play online", note: "Send a link, no login needed", main: true) }.buttonStyle(Press()) }
                 switch game {
                 case .tumble:
                     Button { router.go(.tumble(1)) } label: { MenuRow(icon: "person.fill", title: "On your own", note: Store.json("tumble_best").int.map { "Your best is \($0)" } ?? "See how many you can move") }.buttonStyle(Press())
@@ -80,6 +82,7 @@ struct MenuView: View {
                         Text("Pass the phone").font(.system(.headline, design: .rounded))
                         HStack(spacing: 9) { ForEach(2..<5) { n in Button("\(n) players") { router.go(.tumble(n)) }.pill(height: 46) } }
                     }.panel(16)
+                case _ where game.isArcade: EmptyView()
                 default:
                     Button { router.go(.setup(game, true)) } label: { MenuRow(icon: "cpu", title: "Play the bot", note: game == .noughts ? "Six modes, four levels" : "Easy, medium, hard or expert") }.buttonStyle(Press())
                     Button { router.go(.setup(game, false)) } label: { MenuRow(icon: "person.2.fill", title: "Two on this phone", note: "Take turns on one screen") }.buttonStyle(Press())
@@ -112,7 +115,7 @@ struct OnlineView: View {
                     TextField("Code", text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled().font(.system(.title3, design: .monospaced).weight(.semibold)).multilineTextAlignment(.center).padding(14).background(Ink.raise, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).submitLabel(.join).onSubmit(join)
                     Button("Join", action: join).pill(height: 52).frame(width: 110)
                 }
-                Text(game == .tumble ? "Up to eight can take turns." : "Start a table and send the link. Extra people can watch, and the winner stays on.").font(.system(.subheadline, design: .rounded)).foregroundStyle(Ink.dim).multilineTextAlignment(.center)
+                Text(game == .tumble ? "Up to eight can take turns." : game.isArcade && game.many ? "Up to \(game.info.seats.1) can play, and you can add computer players." : "Start a table and send the link. Extra people can watch, and the winner stays on.").font(.system(.subheadline, design: .rounded)).foregroundStyle(Ink.dim).multilineTextAlignment(.center)
             }.page().padding(.top, 14)
         }.scrollDismissesKeyboard(.interactively).midnight().navigationTitle("Play online").navigationBarTitleDisplayMode(.inline)
     }
@@ -171,7 +174,7 @@ struct JoinView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Which game?").font(.system(.subheadline, design: .rounded)).foregroundStyle(Ink.dim)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
-                            ForEach([Game.checkers, .noughts, .tumble, .hueknew]) { g in
+                            ForEach([Game.checkers, .noughts, .tumble, .hueknew] + Game.arcade) { g in
                                 Button { game = g } label: { HStack(spacing: 9) { Badge(game: g, size: 32); Text(g == .noughts ? "Noughts" : g.title).font(.soft(15, .semibold)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 0) }.padding(9).background(Ink.cell, in: RoundedRectangle(cornerRadius: 13)).overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(game == g ? Ink.purple : .clear, lineWidth: 2)) }.buttonStyle(Press()).accessibilityAddTraits(game == g ? .isSelected : [])
                             }
                         }
@@ -196,13 +199,16 @@ struct SettingsView: View {
     @State private var name = Store.name
     @State private var server = Host.base
     @State private var sound = Feel.sound
-    @State private var touch = Feel.touch
+    @State private var buzz = Feel.buzz
     @State private var state = ""
     @State private var checking = false
     var body: some View {
         Form { Group {
             Section("Your name") { TextField("Name", text: $name).textContentType(.nickname).autocorrectionDisabled().onChange(of: name) { v in if v.count > 12 { name = String(v.prefix(12)) }; Store.name = name } }
-            Section { Toggle("Sounds", isOn: $sound).onChange(of: sound) { Feel.sound = $0 }; Toggle("Vibration", isOn: $touch).onChange(of: touch) { Feel.touch = $0; if $0 { Host.fx(.tick) } } }
+            Section { Toggle("Sounds", isOn: $sound).onChange(of: sound) { Feel.sound = $0 }; VStack(alignment: .leading, spacing: 10) {
+                    Text("Vibration")
+                    Picker("Vibration", selection: $buzz) { ForEach(Feel.Buzz.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                }.padding(.vertical, 4).onChange(of: buzz) { Feel.buzz = $0; Feel.shared.play(.jump) } }
             Section {
                 TextField("Address", text: $server).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.done).onSubmit(check)
                 Button { check() } label: { HStack { Text("Save and check"); Spacer(); if checking { ProgressView() } } }.disabled(checking)
@@ -259,6 +265,7 @@ enum Help {
             p("Time limit", "If time runs out, a finished word on the board is played for you. Otherwise your turn is skipped."),
             p("Hints and meanings", "You get 2 hints in each game. Tap any played word to see what it means."),
             p("The end", "The game ends when the bag is empty and someone uses their last tile, or when everyone passes or swaps twice in a row. Tiles left on your rack come off your score, and go to the player who finished.")]
+        default: return g.info.help.map { p($0.0, $0.1) }
         }
     }
 }

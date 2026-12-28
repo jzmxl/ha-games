@@ -19,7 +19,7 @@ open class Live {
 #endif
 
 /// Sounds and taps, played by the app.
-public enum Fx { case place, jump, crown, card, bad, win, lose, lock, knock(Double), tick }
+public enum Fx { case place, jump, crown, card, bad, win, lose, lock, knock(Double), tick, dice, dart, splash, boom, pot, deal, turn }
 
 /// One live connection. All callbacks arrive on the main thread.
 public protocol Wire: AnyObject {

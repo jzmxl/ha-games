@@ -1,15 +1,16 @@
 import SwiftUI
 
 enum Game: String, CaseIterable, Identifiable, Hashable {
-    case tumble, tanglewords, hueknew, noughts, checkers
+    case tumble, tanglewords, hueknew, noughts, checkers, chess, four, cards, ludo, snakes, darts, carrom, sea
     var id: String { rawValue }
-    var title: String { switch self { case .tumble: "Tumble Tower"; case .tanglewords: "Tanglewords"; case .hueknew: "Hue Knew"; case .noughts: "Noughts and Crosses"; case .checkers: "Checkers" } }
-    var note: String { switch self { case .tumble: "Pull a block, don't drop the tower"; case .tanglewords: "Build crossing words"; case .hueknew: "The colour quiz"; case .noughts: "Six modes and power cards"; case .checkers: "Jump, crown, win" } }
+    var title: String { switch self { case .tumble: "Tumble Tower"; case .tanglewords: "Tanglewords"; case .hueknew: "Hue Knew"; case .noughts: "Noughts and Crosses"; case .checkers: "Checkers"; case .chess: "Chess"; case .four: "Drop Four"; case .cards: "Last Card"; case .ludo: "Ludo"; case .snakes: "Snakes and Ladders"; case .darts: "Darts"; case .carrom: "Carrom"; case .sea: "Sea Battle" } }
+    var note: String { switch self { case .tumble: "Pull a block, don't drop the tower"; case .tanglewords: "Build crossing words"; case .hueknew: "The colour quiz"; case .noughts: "Six modes and power cards"; case .checkers: "Jump, crown, win"; default: info.note } }
 }
 enum Route: Hashable {
     case menu(Game), online(Game), table(Game, String, Bool)
     case setup(Game, Bool), local(Game, Bool), ladder, level(Int), daily
     case tumble(Int), hue(String?), words, word(String, String?)
+    case arcSetup(Game, String), arcPlay(Game, String)
 }
 final class Router: ObservableObject {
     @Published var path: [Route] = []
@@ -22,6 +23,7 @@ final class Router: ObservableObject {
     static func read(_ text: String, _ game: Game? = nil) -> Route? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         for g in [Game.tumble, .noughts, .checkers] { if let r = t.range(of: "/\(g.rawValue)#"), let c = Code.clean(String(t[r.upperBound...].prefix(4))) { return .table(g, c, false) } }
+        for g in Game.arcade { if let r = t.range(of: "/play/\(g.rawValue)#"), let c = Code.clean(String(t[r.upperBound...].prefix(4))) { return .table(g, c, false) } }
         if t.contains("/hueknew"), let r = t.range(of: "g="), let c = Code.clean(String(t[r.upperBound...].prefix(4))) { return .hue(c) }
         if let w = TangleHome.parse(t) { return .word(w.code, w.seat) }
         if !t.contains("/"), let c = Code.clean(t), t.count == 4, let game { return game == .hueknew ? .hue(c) : game == .tanglewords ? nil : .table(game, c, false) }
@@ -73,7 +75,10 @@ struct Screen: View {
         case .online(let g): OnlineView(game: g)
         case .table(.checkers, let c, let f): CheckersTableView(code: c, fresh: f)
         case .table(.noughts, let c, let f): NoughtsTableView(code: c, fresh: f)
-        case .table(_, let c, let f): TumbleView(code: c, fresh: f)
+        case .table(.tumble, let c, let f): TumbleView(code: c, fresh: f)
+        case .table(let g, let c, let f): ArcadeView(game: g, code: c, fresh: f)
+        case .arcSetup(let g, let k): ArcadeSetup(game: g, kind: k)
+        case .arcPlay(let g, let k): ArcadeView(game: g, kind: k)
         case .setup(.checkers, let bot): CheckersSetup(bot: bot)
         case .setup(_, let bot): NoughtsSetup(bot: bot)
         case .local(.checkers, let bot): CheckersLocal(bot: bot)
@@ -114,7 +119,12 @@ enum Shots {
         case "hue-question": r.open(.hue("demo-question"))
         case "hue-reveal": r.open(.hue("demo-reveal"))
         case "hue-over": r.open(.hue("demo-over"))
-        default: if let x = Router.read(s) { r.open(x) }
+        case "carry-on": Store.remember("chess", "ABCD")
+        default:
+            if let x = Router.read(s) { return r.open(x) }
+            let p = s.split(separator: "-", maxSplits: 1).map(String.init)
+            guard let g = p.first.flatMap(Game.init), g.isArcade else { return }
+            if p.count == 1 { Store.set("arc_n_\(s)", JSON.int(g.many ? 4 : 2)); r.open(.arcPlay(g, "bot")) } else if p[1] == "menu" { r.open(.menu(g)) } else if p[1] == "table" { r.open(.table(g, Code.fresh(), true)) } else { r.open(.arcSetup(g, p[1])) }
         }
     }
 }

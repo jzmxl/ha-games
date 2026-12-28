@@ -65,4 +65,4 @@ jobs:
       - name: Publish the app
         if: steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v1.0-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 1.0 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."
+        run: gh release create "v1.1-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 1.1 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."

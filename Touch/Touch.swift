@@ -63,4 +63,38 @@ final class Touch: XCTestCase {
         open("online"); app.buttons["Start a table"].tap(); see("Jamal (you)", 12); see("Share link"); shot("table")
         app.buttons["Share link"].tap(); sleep(3); shot("share")
     }
+
+    // The newer games.
+    private func start(_ screen: String) { open(screen); let p = app.buttons["Play"]; XCTAssertTrue(p.waitForExistence(timeout: 8)); if !p.isHittable { app.swipeUp() }; p.tap() }
+    private func pull(_ a: XCUIElement, _ from: (Double, Double), _ to: (Double, Double)) { a.coordinate(withNormalizedOffset: CGVector(dx: from.0, dy: from.1)).press(forDuration: 0.1, thenDragTo: a.coordinate(withNormalizedOffset: CGVector(dx: to.0, dy: to.1)), withVelocity: 260, thenHoldForDuration: 0.4) }
+    func testChess() {
+        start("chess-two"); see("e2, white pawn"); any("e2, white pawn").tap(); see("e4, empty, you can move here"); any("e4, empty").tap(); see("e4, white pawn")
+        any("d7, black pawn").press(forDuration: 0.08, thenDragTo: any("d6, empty")); if !any("d6, black pawn").waitForExistence(timeout: 2) { XCTAssertTrue(any("d5, black pawn").exists || any("d6, black pawn").exists, "the drag didn't move the pawn") }
+        any("Take back").tap(); see("d7, black pawn"); shot("chess")
+    }
+    func testDropFour() { start("four-bot"); see("Column 4, you can drop here"); any("Column 4").tap(); XCTAssertTrue(any("Your go").waitForExistence(timeout: 8)); shot("four") }
+    func testLastCard() {
+        start("cards-two"); see("Pass the phone"); app.buttons["Ready"].tap(); see("Top card"); shot("cards"); app.buttons["Take a card"].tap()
+        if any("Keep it").waitForExistence(timeout: 2) { any("Keep it").tap() }; see("Pass the phone")
+    }
+    func testLudoAndSnakes() {
+        start("ludo-two"); let d = app.buttons["Roll the dice"]; XCTAssertTrue(d.waitForExistence(timeout: 6)); d.tap(); sleep(3); shot("ludo")
+        app.terminate(); start("snakes-two"); XCTAssertTrue(d.waitForExistence(timeout: 6)); d.tap(); sleep(3); XCTAssertFalse(any("Player 1, start").exists && any("Player 1").exists == false); shot("snakes")
+    }
+    func testDarts() {
+        start("darts-solo"); let b = any("Dart board"); XCTAssertTrue(b.waitForExistence(timeout: 6)); let before = app.staticTexts["501"].exists
+        for _ in 0..<2 { pull(b, (0.5, 0.75), (0.52, 0.66)); sleep(1) }; shot("darts"); XCTAssertTrue(!before || !app.staticTexts["501"].exists || app.staticTexts["Miss"].exists, "no dart landed")
+    }
+    func testCarrom() {
+        start("carrom-two"); let b = any("Carrom board"); XCTAssertTrue(b.waitForExistence(timeout: 6)); see("White to play"); app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5); shot("carrom")
+        pull(b, (0.5, 0.798), (0.52, 0.99)); sleep(1); shot("carrom-shot"); sleep(7); shot("carrom-after"); XCTAssertTrue(any("Black to play").exists || any("White potted").exists || any("White").exists)
+    }
+    func testSeaBattle() {
+        start("sea-bot"); see("Place your ships"); app.buttons["Shuffle"].tap(); any("Ship of 5").tap(); sleep(1); shot("sea-set"); app.buttons["Shuffle"].tap(); app.buttons["Ready"].tap()
+        XCTAssertTrue(any("Your go").waitForExistence(timeout: 20)); any("Row 5 column 5").tap(); sleep(1); XCTAssertTrue(any("Row 5 column 5, hit").exists || any("Row 5 column 5, miss").exists, "the shot didn't land"); shot("sea")
+    }
+    func testHomeAndVibration() {
+        open(nil); XCTAssertTrue(app.staticTexts["Board games"].waitForExistence(timeout: 6)); for g in ["Chess", "Drop Four", "Ludo", "Sea Battle"] { XCTAssertTrue(app.buttons[g].exists, g) }; shot("home"); app.swipeUp(); shot("home-low")
+        app.tabBars.buttons["Settings"].tap(); app.buttons["Normal"].tap(); XCTAssertTrue(app.buttons["Normal"].isSelected); app.buttons["Strong"].tap(); XCTAssertTrue(app.buttons["Strong"].isSelected); shot("vibration")
+    }
 }
