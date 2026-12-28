@@ -133,8 +133,8 @@ public final class TumblePlay: Live {
     public var tall: Double { Double(built) * Self.height }
     public var seats: [(name: String, now: Bool, here: Bool)] { (G?.seats ?? []).enumerated().map { i, s in (s.pid == pid ? "You" : s.name, i == G!.turn, here(s.pid)) } }
     public var title: String {
-        if online { return G == nil ? "Tumble tower" : mine ? "Your turn" : "\(seat.name)'s turn" }
-        return players == 1 ? "Tumble tower" : "Player \(turn + 1)"
+        if online { return G == nil ? "Tumble Tower" : mine ? "Your turn" : "\(seat.name)'s turn" }
+        return players == 1 ? "On your own" : "Player \(turn + 1)"
     }
     public var code: String { table?.code ?? "" }
     public var up: Bool { table?.up ?? false }

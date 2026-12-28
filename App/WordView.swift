@@ -360,10 +360,10 @@ private struct WordTable: View {
             HStack(spacing: 7) {
                 if play.placed.isEmpty { Button("Shuffle") { withAnimation { play.shuffle() } }.pill(height: 44) } else { Button("Clear") { play.clear() }.pill(height: 44) }
                 Button("Swap") { if play.mine { play.clear(); sheet = .swap } else { Host.toast("You can swap tiles on your turn") } }.pill(height: 44)
-                Button("Hint \(s.hints)") { play.hint { hint = $0 } }.pill(height: 44).opacity(play.mine && s.hints > 0 ? 1 : 0.55)
+                Button("Hint \(s.hints)") { play.hint { hint = $0 } }.pill(height: 44, faint: !(play.mine && s.hints > 0))
                 Button { sheet = .faces } label: { Image(systemName: "face.smiling") }.pill(height: 44).frame(width: 52).accessibilityLabel("Send a reaction")
             }
-            Button(!play.mine ? "\(turn)'s turn" : good ? "Play for \(play.preview!.score)" : play.placed.isEmpty ? "Your turn" : "Play word") { play.play() }.pill(.go).opacity(play.mine && good ? 1 : 0.5)
+            Button(!play.mine ? "\(turn)'s turn" : good ? "Play for \(play.preview!.score)" : play.placed.isEmpty ? "Your turn" : "Play word") { play.play() }.pill(.go, faint: !(play.mine && good))
         }
     }
     // MARK: dragging

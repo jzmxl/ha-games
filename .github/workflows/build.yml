@@ -41,7 +41,7 @@ jobs:
         run: |
           set +e
           xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone') and 'Pro Max' in d['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
           xcrun simctl install "$ID" sim/Build/Products/Debug-iphonesimulator/HAGames.app
           for s in $(cat .github/screens.txt); do
@@ -52,6 +52,8 @@ jobs:
             xcrun simctl io "$ID" screenshot --type=jpeg "out/$n.jpg" 2>/dev/null || echo "no picture of $n" | tee -a out/log.txt
             xcrun simctl spawn "$ID" launchctl list | grep -q hagames || echo "CRASHED on $n" | tee -a out/log.txt
           done
+          xcodebuild -project HAGames.xcodeproj -scheme HAGames -destination "id=$ID" -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test > touch.log 2>&1
+          grep -E "Test Case.*(passed|failed)|error:|TEST (SUCC|FAIL)" touch.log | tee -a out/log.txt; cp /tmp/shots/*.jpg out/ 2>/dev/null
           cp ~/Library/Logs/DiagnosticReports/HAGames*.ips out/ 2>/dev/null || true
       - name: Keep the results
         if: always() && steps.first.outputs.go == 'yes'

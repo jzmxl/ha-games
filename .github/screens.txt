@@ -20,5 +20,4 @@ hue-lobby=hue-lobby
 hue-question=hue-question
 hue-reveal=hue-reveal
 hue-over=hue-over
-live=https://ha.jzmxl.co.uk/checkers#XQZB
 home2=home

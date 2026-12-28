@@ -16,18 +16,18 @@ extension Font {
 /// The app's buttons: one filled, one quiet.
 struct Pill: ButtonStyle {
     enum Kind { case go, plain, danger }
-    var kind = Kind.plain, height: CGFloat = 50
+    var kind = Kind.plain, height: CGFloat = 50, faint = false
     @Environment(\.isEnabled) private var on
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: height).padding(.horizontal, 10)
-            .foregroundStyle(kind == .go ? Color(0x140A33) : kind == .danger ? Ink.bad : Ink.text)
-            .background(kind == .go ? Ink.purple : Ink.raise, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .opacity(on ? 1 : 0.45).scaleEffect(c.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.12), value: c.isPressed)
+            .foregroundStyle(!on || faint ? Ink.dim : kind == .go ? Color(0x140A33) : kind == .danger ? Ink.bad : Ink.text)
+            .background(!on || faint ? Ink.cell : kind == .go ? Ink.purple : Ink.raise, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(!on || faint ? Ink.line : .clear, lineWidth: 1)).scaleEffect(c.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.12), value: c.isPressed)
     }
 }
 extension View {
-    func pill(_ k: Pill.Kind = .plain, height: CGFloat = 50) -> some View { buttonStyle(Pill(kind: k, height: height)) }
+    func pill(_ k: Pill.Kind = .plain, height: CGFloat = 50, faint: Bool = false) -> some View { buttonStyle(Pill(kind: k, height: height, faint: faint)) }
     func panel(_ pad: CGFloat = 14) -> some View { padding(pad).background(Ink.cell, in: RoundedRectangle(cornerRadius: 16, style: .continuous)) }
     func midnight() -> some View { background(Ink.back.ignoresSafeArea()).foregroundStyle(Ink.text).toolbarBackground(Ink.back, for: .navigationBar) }
     /// A page of settings or text that scrolls.

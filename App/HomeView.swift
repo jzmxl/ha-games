@@ -43,13 +43,13 @@ struct HomeView: View {
                 Button { router.go(.menu(.tumble)) } label: {
                     HStack(spacing: 15) { Badge(game: .tumble, size: 62); words(.tumble); Spacer(minLength: 0) }.padding(16).frame(maxWidth: .infinity).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
                 }.buttonStyle(Press())
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach([Game.tanglewords, .hueknew, .noughts, .checkers]) { g in
+                ForEach([[Game.tanglewords, .hueknew], [.noughts, .checkers]], id: \.self) { row in HStack(alignment: .top, spacing: 12) {
+                    ForEach(row) { g in
                         Button { router.go(g == .tanglewords ? .words : g == .hueknew ? .hue(nil) : .menu(g)) } label: {
-                            VStack(alignment: .leading, spacing: 12) { Badge(game: g, size: 52); words(g) }.padding(16).frame(maxWidth: .infinity, minHeight: 156, alignment: .topLeading).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
+                            VStack(alignment: .leading, spacing: 12) { Badge(game: g, size: 52); words(g) }.padding(16).frame(maxWidth: .infinity, minHeight: 156, maxHeight: .infinity, alignment: .topLeading).background(Ink.cell, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
                         }.buttonStyle(Press())
                     }
-                }
+                }.fixedSize(horizontal: false, vertical: true) }
             }.page().padding(.top, 6)
         }.midnight().navigationTitle("Games").onAppear(perform: look)
     }

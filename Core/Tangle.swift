@@ -133,7 +133,6 @@ public final class TanglePlay: Live {
         code = "sample"; super.init(); shut = true
         guard let a = JSON(rules), let b = JSON(game) else { return }
         r = TangleRules(a); take(b)
-        if let i = s?.board.keys.sorted().first, i + 13 * 9 < 169, rack.count > 1 { placed = [Down(id: rack[0].id, l: rack[0].l == "?" ? "A" : rack[0].l, wild: rack[0].l == "?", at: 13 * 11 + 5)]; preview = Preview(words: [("SAMPLE", 14)], score: 14) }
     }
     #endif
     deinit { if let watch { NotificationCenter.default.removeObserver(watch) }; poll?.cancel() }
