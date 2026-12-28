@@ -38,12 +38,12 @@ final class Touch: XCTestCase {
     }
     func testTumbleFalls() {
         open("tumble"); sleep(3)
-        for i in 0..<14 where !any("Timber").exists {
+        for i in 0..<14 where any("Steady").exists || any("Wobbling").exists || any("Tower:").exists {
             let l = i % 2 == 0
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62 - Double(i % 5) * 0.03)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: l ? 0.99 : 0.01, dy: 0.64)), withVelocity: 2600, thenHoldForDuration: 0.1)
             if i == 12 { shot("tumble-shaky") }
         }
-        if any("Timber").waitForExistence(timeout: 3) { shot("tumble-fell") }
+        if any("Timber").waitForExistence(timeout: 3) { sleep(2); shot("tumble-fell") }
     }
     func testWordTiles() {
         open("word-demo"); see("T, 1 points")

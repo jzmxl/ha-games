@@ -36,15 +36,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | grep -E "error|warning: .*App|BUILD" | tee -a out/log.txt
           mkdir -p ipa/Payload && cp -R dd/Build/Products/Release-iphoneos/HAGames.app ipa/Payload/
           (cd ipa && zip -qry ../out/Games.ipa Payload && unzip -tq ../out/Games.ipa)
-      - name: Open every screen in a simulator
-        if: steps.first.outputs.go == 'yes'
+      # Slow, so only when asked: put [pictures] or [touch] in the commit message.
+      - name: Try it in a simulator
+        if: steps.first.outputs.go == 'yes' && (contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[touch]'))
+        env: { MSG: "${{ github.event.head_commit.message }}" }
         run: |
           set +e
           xcodebuild -project HAGames.xcodeproj -scheme HAGames -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|BUILD" | tee -a out/log.txt
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone') and 'Pro Max' in d['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
           xcrun simctl install "$ID" sim/Build/Products/Debug-iphonesimulator/HAGames.app
-          for s in $(cat .github/screens.txt); do
+          [[ $MSG == *'[pictures]'* ]] && for s in $(cat .github/screens.txt); do
             n=${s%%=*}; a=${s#*=}
             xcrun simctl terminate "$ID" uk.co.jzmxl.hagames 2>/dev/null
             xcrun simctl launch "$ID" uk.co.jzmxl.hagames -screen "$a" -auto 1 >/dev/null; sleep ${WAIT:-5}
@@ -52,7 +54,7 @@ jobs:
             xcrun simctl io "$ID" screenshot --type=jpeg "out/$n.jpg" 2>/dev/null || echo "no picture of $n" | tee -a out/log.txt
             xcrun simctl spawn "$ID" launchctl list | grep -q hagames || echo "CRASHED on $n" | tee -a out/log.txt
           done
-          xcodebuild -project HAGames.xcodeproj -scheme HAGames -destination "id=$ID" -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test > touch.log 2>&1
+          [[ $MSG == *'[touch]'* ]] && xcodebuild -project HAGames.xcodeproj -scheme HAGames -destination "id=$ID" -derivedDataPath sim ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test > touch.log 2>&1
           grep -E "Test Case.*(passed|failed)|error:|TEST (SUCC|FAIL)" touch.log | tee -a out/log.txt; cp /tmp/shots/*.jpg out/ 2>/dev/null
           cp ~/Library/Logs/DiagnosticReports/HAGames*.ips out/ 2>/dev/null || true
       - name: Keep the results

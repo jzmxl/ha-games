@@ -73,7 +73,7 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
     private let play: TumblePlay
     private var nodes: [SCNNode] = [], shown = -1, falling = false, link: CADisplayLink?, before = 0.0
     private let eye = SCNNode()
-    private var yaw = 0.72, pitch = 0.3, zoom = 1.0, fit = 30.0, mid = 4.0
+    private var yaw = 0.72, pitch = 0.3, zoom = 1.0, fit = 30.0, mid = 4.0, midX = 0.0, midZ = 0.0
     private var pull: (x: Double, y: Double, ux: Double, uy: Double, px: Double, from: Double)?
     private var fingers: [UITouch] = [], pinch = 0.0, knocked = 0.0
     private static let woods: [(off: [SCNMaterial], on: [SCNMaterial])] = [(0xF3D3A0, 0xB07A3C), (0xECC68D, 0xA06A2F), (0xF7DCB0, 0xBB8748), (0xE5BA7E, 0x94602A)].map { b, l in (faces(b, l, false), faces(b, l, true)) }
@@ -137,16 +137,22 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
         let w = bounds.width, h = bounds.height, tan16 = tan(16 * Double.pi / 180), aspect = Double(w / h), step = min(0.04, dt)
         let d = play.fall != nil ? max(24, 7 / tan16 / aspect * 0.75) : max((play.tall + 2) / 2 / tan16 * Double(h) / max(200, Double(h) - 230), 3.1 / tan16 / aspect)
         fit += (d * zoom - fit) * min(1, step * 3); mid += ((play.fall != nil ? 1.6 : play.tall * 0.5) - mid) * min(1, step * 3)
-        eye.position = SCNVector3(sin(yaw) * cos(pitch) * fit, mid + sin(pitch) * fit, cos(yaw) * cos(pitch) * fit); eye.look(at: SCNVector3(0, mid - 0.2, 0))
+        // Once it has fallen, look at the middle of the pile instead.
+        var x = 0.0, z = 0.0
+        if falling { for n in nodes { let p = n.presentation.position; x += Double(p.x); z += Double(p.z) }; x /= Double(nodes.count); z /= Double(nodes.count) }
+        midX += (x - midX) * min(1, step * 3); midZ += (z - midZ) * min(1, step * 3)
+        eye.position = SCNVector3(midX + sin(yaw) * cos(pitch) * fit, mid + sin(pitch) * fit, midZ + cos(yaw) * cos(pitch) * fit); eye.look(at: SCNVector3(midX, mid - 0.2, midZ))
         SCNTransaction.commit()
     }
     private func drop(_ f: TumblePlay.Fall) {
         falling = true
         for (i, n) in nodes.enumerated() {
             let b = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: SCNBox(width: 2.94, height: 0.676, length: 0.95, chamferRadius: 0), options: nil))
-            b.mass = 1; b.friction = 0.6; b.restitution = 0.12; b.damping = 0.05; b.angularDamping = 0.12; b.contactTestBitMask = ~0
+            b.mass = 1; b.friction = 0.35; b.restitution = 0.16; b.damping = 0.05; b.angularDamping = 0.12; b.contactTestBitMask = ~0
             n.geometry!.materials = Self.woods[play.blocks[i].wood].off; n.physicsBody = b
-            let v = f.velocity[i], s = f.spin[i], m = (s.x * s.x + s.y * s.y + s.z * s.z).squareRoot()
+            // A little extra scatter, so it breaks up instead of landing as one piece.
+            let loose = min(1, Double(i) / 12), v0 = f.velocity[i], s0 = f.spin[i]
+            let v = V3(v0.x + .random(in: -1.5...1.5) * loose, .random(in: 0...1.2) * loose, v0.z + .random(in: -1.5...1.5) * loose), s = V3(s0.x + .random(in: -1.6...1.6) * loose, s0.y + .random(in: -1.6...1.6) * loose, s0.z + .random(in: -1.6...1.6) * loose), m = (s.x * s.x + s.y * s.y + s.z * s.z).squareRoot()
             b.velocity = SCNVector3(v.x, v.y, v.z); if m > 0.0001 { b.angularVelocity = SCNVector4(s.x / m, s.y / m, s.z / m, m) }
         }
     }
