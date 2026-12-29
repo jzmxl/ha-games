@@ -1,0 +1,22 @@
+Xcode 26.6
+Build version 17F113
+2026-12-29 19:04:41.425 appintentsmetadataprocessor[3645:14579] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+** BUILD SUCCEEDED **
+Test Case '-[Touch.Touch testCarrom]' passed (36.603 seconds).
+Test Case '-[Touch.Touch testCheckersTapAndDrag]' passed (29.231 seconds).
+Test Case '-[Touch.Touch testChess]' passed (25.544 seconds).
+Test Case '-[Touch.Touch testDarts]' passed (16.212 seconds).
+Test Case '-[Touch.Touch testDropFour]' passed (12.834 seconds).
+Test Case '-[Touch.Touch testHomeAndVibration]' passed (17.181 seconds).
+Test Case '-[Touch.Touch testHuePicks]' passed (8.204 seconds).
+Test Case '-[Touch.Touch testLastCard]' passed (15.368 seconds).
+Test Case '-[Touch.Touch testLooks]' passed (62.184 seconds).
+Test Case '-[Touch.Touch testLudoAndSnakes]' passed (27.066 seconds).
+Test Case '-[Touch.Touch testNoughtsAgainstBot]' passed (24.882 seconds).
+Test Case '-[Touch.Touch testSeaBattle]' passed (21.981 seconds).
+Test Case '-[Touch.Touch testStartATable]' passed (18.005 seconds).
+Test Case '-[Touch.Touch testTumbleFalls]' passed (59.897 seconds).
+Test Case '-[Touch.Touch testTumblePull]' passed (14.025 seconds).
+Test Case '-[Touch.Touch testWordTiles]' passed (28.048 seconds).
+** TEST SUCCEEDED **
