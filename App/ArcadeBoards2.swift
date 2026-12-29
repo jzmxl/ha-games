@@ -301,11 +301,11 @@ struct CarromBoard: View {
                     let p = power(); pull = nil; ignore = false
                     guard ready, let p else { return }
                     let sign = play.s.v["flip"].bool == true ? -1.0 : 1, v = 500 + p.w * p.w * 1200 + p.w * 3400
-                    play.move([.int(Int(x * sign)), .int(Int((p.x * v).rounded()) * Int(sign)), .int(Int((p.y * v).rounded()) * Int(sign))])
+                    play.move([.int(Int((x * sign).rounded())), .int(Int((p.x * v).rounded()) * Int(sign)), .int(Int((p.y * v).rounded()) * Int(sign))])
                 })
                 .accessibilityElement().accessibilityLabel("Carrom board. Pull back from the striker and let go to shoot").frame(maxWidth: .infinity, maxHeight: .infinity)
             }.aspectRatio(1, contentMode: .fit)
-            Slider(value: $x, in: -reach...reach, step: 1) { Text("Slide the striker") }.labelsHidden().tint(Ink.line).padding(.horizontal, 26).opacity(ready ? 1 : 0).disabled(!ready)
+            Slider(value: Binding(get: { x }, set: { x = $0.rounded() }), in: -reach...reach) { Text("Slide the striker") }.labelsHidden().tint(Ink.line).padding(.horizontal, 26).opacity(ready ? 1 : 0).disabled(!ready)
         }
         .onAppear { x = (s.v["x"].double ?? 0).rounded() }.onChange(of: "\(s.id)/\(s.m)") { _ in x = (play.s.v["x"].double ?? 0).rounded(); pull = nil }
     }
