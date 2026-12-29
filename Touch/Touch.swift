@@ -100,8 +100,7 @@ final class Touch: XCTestCase {
     }
     func testLooks() {
         open("settings"); see("Real wood"); XCTAssertTrue(app.buttons["Midnight"].isSelected); app.buttons["Real wood"].tap(); sleep(1); XCTAssertTrue(app.buttons["Real wood"].isSelected); shot("look-wood")
-        app.buttons["From above"].tap(); app.tabBars.buttons["Games"].tap(); app.buttons["Chess"].tap(); any("Two on this phone").tap(); app.buttons["Play"].tap(); see("e2, white pawn"); any("e2, white pawn").tap(); see("e4, empty, you can move here"); any("e4, empty").tap(); see("e4, white pawn"); sleep(1); shot("above")
-        app.navigationBars.buttons.firstMatch.tap(); app.navigationBars.buttons.firstMatch.tap(); app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["Settings"].tap(); app.buttons["At an angle"].tap(); app.buttons["Neon"].tap(); sleep(1); XCTAssertTrue(app.buttons["Neon"].isSelected); shot("look-neon"); app.buttons["Midnight"].tap()
+        app.buttons["From above"].tap(); app.tabBars.buttons["Games"].tap(); app.buttons["Chess"].tap(); any("Two on this phone").tap(); app.buttons["Play"].tap(); see("e2, white pawn"); any("e2, white pawn").tap(); see("e4, empty, you can move here"); any("e4, empty").tap(); see("e4, white pawn"); sleep(1); shot("above"); for l in ["midnight", "neon"] { app.terminate(); look = l; start("chess-two"); see("e2, white pawn"); sleep(1); shot("above-\(l)") }; app.terminate(); look = "wood"; open("settings")
+        see("Real wood"); app.buttons["At an angle"].tap(); app.buttons["Neon"].tap(); sleep(1); XCTAssertTrue(app.buttons["Neon"].isSelected); shot("look-neon"); app.buttons["Midnight"].tap()
     }
 }

@@ -35,7 +35,10 @@ enum Kit {
         let k = "\(model)/\(i)/\(slot)"; if let g = made[k] { return g }
         let g = shape(model)[i].copy() as! SCNGeometry; g.materials = [material(slot)]; made[k] = g; return g
     }
-    static func picture(_ t: String) -> UIImage? { let f = root.appendingPathComponent(look).appendingPathComponent(t.replacingOccurrences(of: ":", with: "_")); return UIImage(contentsOfFile: f.appendingPathExtension("jpg").path) ?? UIImage(contentsOfFile: f.appendingPathExtension("png").path) }
+    static func picture(_ t: String) -> UIImage? {
+        // White pieces are a capital letter, which a file name can't rely on.
+        let n = t.hasPrefix("man:") && t.last!.isUppercase ? "man_white_" + t.suffix(1).lowercased() : t.replacingOccurrences(of: ":", with: "_"), f = root.appendingPathComponent(look).appendingPathComponent(n); return UIImage(contentsOfFile: f.appendingPathExtension("jpg").path) ?? UIImage(contentsOfFile: f.appendingPathExtension("png").path)
+    }
     static func paint(_ hex: String?, _ k: CGFloat = 1) -> UIColor { let n = hex.flatMap(Skin.number) ?? 0xFFFFFF; return UIColor(red: CGFloat(n >> 16 & 255) / 255 * k, green: CGFloat(n >> 8 & 255) / 255 * k, blue: CGFloat(n & 255) / 255 * k, alpha: 1) }
     static func detail(_ slot: String) -> JSON { let m = Skin.detail["mats"]; return m[slot].isNull ? m["white"] : m[slot] }
     static func material(_ slot: String) -> SCNMaterial {
@@ -151,6 +154,11 @@ final class StageView: SCNView {
         setNeedsLayout()
     }
     override func layoutSubviews() { super.layoutSubviews(); aim() }
+    /// Keeps drawing for a moment when it first appears, in case the phone is still getting the materials ready.
+    override func didMoveToWindow() {
+        super.didMoveToWindow(); guard window != nil else { return }
+        rendersContinuously = true; after(4) { [weak self] in self?.rendersContinuously = false }
+    }
     private func aim() {
         guard box.count == 6, bounds.width > 1, bounds.size != laid else { return }
         laid = bounds.size; let l = Lens(box: box, tilt: tilt, width: Double(bounds.width), height: Double(bounds.height))
