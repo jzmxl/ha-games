@@ -338,8 +338,8 @@ private struct WordTable: View {
     private func who(_ i: Int, _ p: TanglePlay.Player) -> some View {
         let on = i == s.turn
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) { if s.leads(p) { Image(systemName: "crown.fill").font(.system(size: 10)).foregroundStyle(Ink.warn) } else if p.here, i != s.me, p.bot == nil { Circle().fill(Ink.good).frame(width: 6, height: 6) }; Text(i == s.me ? "You" : p.name).lineLimit(1).minimumScaleFactor(0.7) }.font(.soft(14, .medium)).foregroundStyle(on ? .white : Ink.dim)
-            Text("\(p.score)").font(.soft(20, .bold)).monospacedDigit()
+            HStack(spacing: 4) { if s.leads(p) { Image(systemName: "crown.fill").font(.system(size: 10)).foregroundStyle(on ? Ink.on : Ink.warn) } else if p.here, i != s.me, p.bot == nil { Circle().fill(Ink.good).frame(width: 6, height: 6) }; Text(i == s.me ? "You" : p.name).lineLimit(1).minimumScaleFactor(0.7) }.font(.soft(14, .medium)).foregroundStyle(on ? Ink.on : Ink.dim)
+            Text("\(p.score)").font(.soft(20, .bold)).monospacedDigit().foregroundStyle(on ? Ink.on : Ink.text)
         }.padding(.horizontal, 9).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).background(on ? Ink.purple : Ink.cell, in: RoundedRectangle(cornerRadius: 11, style: .continuous)).opacity(p.out ? 0.45 : 1).accessibilityElement(children: .combine)
     }
     private var clock: some View {

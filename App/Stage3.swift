@@ -127,9 +127,9 @@ final class StageView: SCNView {
 
     init() {
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 300), options: nil)
-        scene = world; backgroundColor = .clear; isOpaque = false; antialiasingMode = .multisampling4X; autoenablesDefaultLighting = false; preferredFramesPerSecond = 60; isUserInteractionEnabled = false; rendersContinuously = false
+        scene = world; backgroundColor = UIColor(Ink.back); world.background.contents = UIColor(Ink.back); antialiasingMode = .multisampling4X; autoenablesDefaultLighting = false; preferredFramesPerSecond = 60; isUserInteractionEnabled = false; rendersContinuously = false
         let l = Skin.detail["light"], c = SCNCamera(); c.fieldOfView = 28; c.projectionDirection = .vertical; c.zNear = 1; c.zFar = 90; eye.camera = c; world.rootNode.addChildNode(eye); pointOfView = eye
-        let k = SCNLight(); k.type = .directional; k.color = Kit.paint(l["keyc"].str); k.intensity = CGFloat((l["key"].double ?? 2.6) / .pi * 1000)
+        let k = SCNLight(); k.type = .directional; k.color = Kit.paint(l["keyc"].str); k.intensity = CGFloat((l["key"].double ?? 2.6) / .pi * 860)
         k.castsShadow = true; k.shadowMode = .forward; k.shadowMapSize = CGSize(width: 2048, height: 2048); k.shadowSampleCount = 16; k.shadowRadius = 4; k.shadowColor = UIColor(white: 0, alpha: 0.85); k.shadowBias = 4; k.automaticallyAdjustsShadowProjection = false; k.maximumShadowDistance = 100; key.light = k; world.rootNode.addChildNode(key)
         let r = SCNLight(); r.type = .directional; r.color = Kit.paint(l["rimc"].str); r.intensity = CGFloat((l["rim"].double ?? 0.9) / .pi * 1000); rim.light = r; world.rootNode.addChildNode(rim)
     }
@@ -146,7 +146,7 @@ final class StageView: SCNView {
             key.position = SCNVector3(m.x - R * 0.9, m.y + (upright ? R * 1.3 : R * 2.4), m.z + (upright ? R * 2.2 : R * 0.75)); key.look(at: SCNVector3(m.x, m.y, m.z))
             rim.position = SCNVector3(R, R * 0.8, upright ? R : -R * 1.2); rim.look(at: SCNVector3(0, 0, 0))
             // From above, use the room turned so its lamps aren't mirrored in the middle of the board.
-            let e = CGFloat(Skin.detail["light"]["env"].double ?? 0.42); world.lightingEnvironment.contents = Kit.root.appendingPathComponent(up > 89 ? "above.hdr" : "room.hdr"); world.lightingEnvironment.intensity = up > 89 ? e * 1.6 : e
+            let e = CGFloat(Skin.detail["light"]["env"].double ?? 0.42) * 0.72; world.lightingEnvironment.contents = Kit.root.appendingPathComponent(up > 89 ? "above.hdr" : "room.hdr"); world.lightingEnvironment.intensity = up > 89 ? e * 1.25 : e
         }
         setNeedsLayout()
     }

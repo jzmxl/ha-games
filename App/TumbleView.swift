@@ -81,9 +81,9 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
     private struct Stuff { var blocks: [(UInt32, UInt32)], top: UInt32, side: UInt32, sky: (UInt32, CGFloat), sun: (UInt32, CGFloat), rough: Double, coat: Double, room: CGFloat }
     private static var stuff: Stuff {
         switch Skin.name {
-        case "wood": return Stuff(blocks: [(0xE9C48A, 0xA4692F), (0xDDB176, 0x925A27), (0xF0D3A0, 0xB37B3E), (0xD4A264, 0x84511F)], top: 0x6B3A1C, side: 0x3E1D0B, sky: (0xFFE9CC, 160), sun: (0xFFE9C8, 900), rough: 0.42, coat: 0.6, room: 0.5)
-        case "neon": return Stuff(blocks: [(0x0C1226, 0x38D8FF), (0x160A24, 0xFF4FB4), (0x120C2A, 0xB46BFF), (0x0A1A1A, 0x55FF9E)], top: 0x171040, side: 0x0A0C1A, sky: (0x8FB4FF, 90), sun: (0xCFD8FF, 260), rough: 0.2, coat: 1, room: 0.3)
-        default: return Stuff(blocks: [(0xA58BFF, 0x6A48D6), (0x8FA0FF, 0x4A58C0), (0xC39BFF, 0x7E4FCF), (0x7FC4FF, 0x3C7FC0)], top: 0x3A2F86, side: 0x1D1846, sky: (0xE8E4FF, 160), sun: (0xFFF4E6, 860), rough: 0.26, coat: 0.8, room: 0.45)
+        case "wood": return Stuff(blocks: [(0xE9C48A, 0xA4692F), (0xDDB176, 0x925A27), (0xF0D3A0, 0xB37B3E), (0xD4A264, 0x84511F)], top: 0x6B3A1C, side: 0x3E1D0B, sky: (0xFFE9CC, 160), sun: (0xFFE9C8, 840), rough: 0.42, coat: 0.6, room: 0.38)
+        case "neon": return Stuff(blocks: [(0x0C1226, 0x38D8FF), (0x160A24, 0xFF4FB4), (0x120C2A, 0xB46BFF), (0x0A1A1A, 0x55FF9E)], top: 0x171040, side: 0x0A0C1A, sky: (0x8FB4FF, 90), sun: (0xCFD8FF, 260), rough: 0.2, coat: 1, room: 0.14)
+        default: return Stuff(blocks: [(0xA58BFF, 0x6A48D6), (0x8FA0FF, 0x4A58C0), (0xC39BFF, 0x7E4FCF), (0x7FC4FF, 0x3C7FC0)], top: 0x3A2F86, side: 0x1D1846, sky: (0xE8E4FF, 160), sun: (0xFFF4E6, 800), rough: 0.26, coat: 0.8, room: 0.32)
         }
     }
 
