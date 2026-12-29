@@ -6,10 +6,10 @@ permissions: { contents: write, actions: read }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   build:
-    # GitHub can run short of Macs, so this queues for three kinds and only the first to start does the work.
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26, macos-15-intel] } }
+    # GitHub can run short of Macs, so this queues for two kinds and only the first to start does the work.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26] } }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - name: First one here does the work
         id: first

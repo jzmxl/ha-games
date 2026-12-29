@@ -136,20 +136,24 @@ struct FourDisc: View {
         }.accessibilityHidden(true)
     }
 }
+/// Falls from above the board, then one small bounce. It's a single movement, so it always ends in the slot.
+private struct Fall: GeometryEffect {
+    var t: CGFloat, drop: CGFloat, hop: CGFloat
+    var animatableData: CGFloat { get { t } set { t = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let f = t / 0.7, h = (t - 0.7) / 0.3, y = t >= 1 ? 0 : t < 0.7 ? -drop * (1 - f * f) : -hop * 4 * h * (1 - h)
+        return ProjectionTransform(CGAffineTransform(translationX: 0, y: y))
+    }
+}
 /// A disc that falls into its slot when it's new.
 private struct FallingDisc: View {
     var p: Int, row: Int, u: CGFloat, falls: Bool
-    @State private var up: CGFloat = 0
-    @State private var set = false
+    @State private var t: CGFloat
     @Environment(\.accessibilityReduceMotion) private var calm
+    init(p: Int, row: Int, u: CGFloat, falls: Bool) { self.p = p; self.row = row; self.u = u; self.falls = falls; _t = State(initialValue: falls ? 0 : 1) }
     var body: some View {
-        FourDisc(p: p).padding(u * 0.07).frame(width: u, height: u).offset(y: set || !falls || calm ? up : -CGFloat(row + 1) * u)
-            .onAppear {
-                guard falls, !calm, !set else { set = true; return }
-                let t = 0.16 + 0.07 * Double(row)
-                withAnimation(.timingCurve(0.5, 0, 0.9, 0.6, duration: t)) { set = true }
-                after(t) { withAnimation(.easeOut(duration: 0.08)) { up = -u * 0.2 }; after(0.08) { withAnimation(.easeIn(duration: 0.08)) { up = 0 } } }
-            }
+        FourDisc(p: p).padding(u * 0.07).frame(width: u, height: u).modifier(Fall(t: calm ? 1 : t, drop: CGFloat(row + 1) * u, hop: u * 0.2))
+            .onAppear { if t < 1 { withAnimation(.linear(duration: 0.26 + 0.08 * Double(row))) { t = 1 } } }
     }
 }
 private struct Holes: Shape {
