@@ -87,7 +87,7 @@ final class Touch: XCTestCase {
     }
     func testCarrom() {
         start("carrom-two"); let b = any("Carrom board"); XCTAssertTrue(b.waitForExistence(timeout: 6)); see("White to play"); app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5); shot("carrom")
-        pull(b, (0.5, 0.798), (0.52, 0.99)); sleep(1); shot("carrom-shot"); sleep(7); shot("carrom-after"); XCTAssertTrue(any("Black to play").exists || any("White potted").exists || any("White").exists)
+        pull(b, (0.5, 0.798), (0.52, 0.99)); for i in 0..<5 { shot("carrom-shot\(i)"); usleep(250_000) }; sleep(6); shot("carrom-after"); XCTAssertTrue(any("Black to play").exists || any("White potted").exists || any("White").exists)
     }
     func testSeaBattle() {
         start("sea-bot"); see("Place your ships"); app.buttons["Shuffle"].tap(); any("Ship of 5").tap(); sleep(1); shot("sea-set"); app.buttons["Shuffle"].tap(); app.buttons["Ready"].tap()

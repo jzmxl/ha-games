@@ -284,11 +284,13 @@ struct CarromBoard: View {
                 let side = min(g.size.width, g.size.height), k = side / (CarromBoard.half * 2)
                 ZStack {
                     CarromWood().frame(width: side, height: side)
-                    TimelineView(.animation(minimumInterval: nil, paused: play.film == nil)) { _ in
+                    TimelineView(.animation(minimumInterval: nil, paused: play.film == nil)) { time in
+                        // Worked out here, not inside the drawing, so each tick is a new picture.
+                        let now = play.film.map { (film: $0.film, n: $0.film.at(time.date.timeIntervalSince($0.shown))) }
                         Canvas { c, size in
                             c.translateBy(x: size.width / 2, y: size.height / 2); c.scaleBy(x: k, y: k)
-                            if let f = play.film {
-                                let n = play.frame(f); for i in 0..<20 { if let p = f.film.spot(n, i) { man(&c, i, p.0, p.1) } }
+                            if let f = now {
+                                for i in 0..<20 { if let p = f.film.spot(f.n, i) { man(&c, i, p.0, p.1) } }
                             } else {
                                 for m in men { man(&c, m.i, m.x, m.y) }
                                 if ready { shot(&c); var d = c; d.opacity = clear ? 1 : 0.4; man(&d, 19, x, base) }

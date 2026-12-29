@@ -96,6 +96,7 @@ public struct Film {
         frames = f.map { ($0.arr ?? []).map { $0.double ?? 9999 } }; ev = (j["ev"].arr ?? []).map { ($0[0].int ?? 0, $0[1].int ?? 0, $0[2].double ?? 0) }
         guard frames.allSatisfy({ $0.count == 40 }) else { return nil }
     }
+    public func at(_ seconds: Double) -> Int { max(0, min(frames.count - 1, Int(max(0, min(60, seconds)) * 60))) }
     public func spot(_ frame: Int, _ i: Int) -> (Double, Double)? { let r = frames[frame]; return r[i * 2] == 9999 ? nil : (r[i * 2] / 10, r[i * 2 + 1] / 10) }
 }
 /// Reads the drawings, which only use M, L, C and Z.

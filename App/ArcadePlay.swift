@@ -37,7 +37,7 @@ final class ArcadePlay: ObservableObject {
     struct Start { var kind = "bot", level = "medium", n = 2, code = "", fresh = false }
     let game: Game
     @Published private(set) var s = ArcSnap()
-    @Published private(set) var film: (start: Double, film: Film)?
+    @Published private(set) var film: (shown: Date, film: Film)?
     var refused: (String) -> Void = { _ in }
     private var engine: Engine!, wires: [Int: Wire] = [:], dead = false, watch: NSObjectProtocol?, filmTick: Ticker?, robot: Ticker?, last = ""
     var k: String { game.rawValue }
@@ -87,7 +87,7 @@ final class ArcadePlay: ObservableObject {
     }
     /// Plays the last carrom shot back.
     private func roll(_ f: Film) {
-        let start = uptime(); film = (start, f); var n = 0
+        let start = uptime(); film = (Date(), f); var n = 0
         filmTick = Ticker(every: 1 / 60) { [weak self] in
             guard let self else { return }
             let k = Int((uptime() - start) * 60)
@@ -95,7 +95,6 @@ final class ArcadePlay: ObservableObject {
             if k >= f.frames.count { self.filmTick = nil; self.film = nil }
         }
     }
-    func frame(_ f: (start: Double, film: Film)) -> Int { max(0, min(f.film.frames.count - 1, Int((uptime() - f.start) * 60))) }
     private func noise(_ n: String) {
         let map: [String: Fx] = ["place": .place, "jump": .jump, "crown": .crown, "card": .card, "bad": .bad, "win": .win, "lose": .lose, "lock": .lock, "tick": .tick, "dice": .dice, "dart": .dart, "splash": .splash, "boom": .boom, "deal": .deal, "turn": .turn]
         if let f = map[n] { Host.fx(f) }
