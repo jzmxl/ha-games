@@ -1,19 +1,30 @@
 import SwiftUI
 
+/// The colours of the tiles and squares in each look.
 enum Word {
-    static let tile = Color(0x8F88E8), mine = Color(0xB9B4FF), last = Color(0x85B7EB), ink = Color(0x14122E)
-    static func fill(_ b: Bonus) -> Color { switch b { case .l2: Color(0x0F6E56); case .l3: Color(0x5DCAA5); case .w2: Color(0x6E2A86); case .w3: Color(0xE58CFF) } }
-    static func text(_ b: Bonus) -> Color { switch b { case .l2: Color(0xE1F5EE); case .l3: Color(0x04342C); case .w2: Color(0xF8E9FF); case .w3: Color(0x38104A) } }
+    private static func pick(_ a: UInt32, _ wood: UInt32, _ neon: UInt32) -> Color { Color(Skin.name == "wood" ? wood : Skin.name == "neon" ? neon : a) }
+    static var tile: Color { pick(0x8F88E8, 0xF3E0B8, 0x0C1730) }
+    static var mine: Color { pick(0xC4BFFF, 0xFFF3CF, 0x0D2A3E) }
+    static var last: Color { pick(0x85B7EB, 0xF0C878, 0x3A1560) }
+    static var ink: Color { pick(0x14122E, 0x2A1509, 0x9FF0FF) }
+    static var square: Color { pick(0x1E2033, 0xC89E63, 0x0E1226) }
+    static func fill(_ b: Bonus) -> Color { switch b { case .l2: pick(0x0F6E56, 0xA5BF86, 0x0C3B33); case .l3: pick(0x5DCAA5, 0x47733A, 0x1C9C78); case .w2: pick(0x6E2A86, 0xCDA6CC, 0x3B1560); case .w3: pick(0xE58CFF, 0x7A3A78, 0xB45BFF) } }
+    static func text(_ b: Bonus) -> Color { switch b { case .l2: pick(0xE1F5EE, 0x1D3010, 0xE1F5EE); case .l3: pick(0x04342C, 0xF0F8E8, 0x04241C); case .w2: pick(0xF8E9FF, 0x3A1038, 0xF8E9FF); case .w3: pick(0x38104A, 0xFBECFB, 0x240536) } }
 }
 struct LetterTile: View {
     var l: String, points: Int, size: CGFloat, fill = Word.tile, wild = false
     var body: some View {
+        let box = RoundedRectangle(cornerRadius: size * 0.15, style: .continuous), neon = Skin.name == "neon", glow = fill == Word.tile ? Color(0x38D8FF) : fill == Word.last ? Color(0xB46BFF) : Color(0xFFD23F), chosen = fill == Ink.warn
         ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: size * 0.15, style: .continuous).fill(fill)
-            if wild { RoundedRectangle(cornerRadius: size * 0.15, style: .continuous).strokeBorder(.white.opacity(0.55), lineWidth: max(1.5, size * 0.05)) }
+            // A lit top edge and a dark bottom one, so it looks like a real tile.
+            if neon { box.fill(fill); box.strokeBorder(glow, lineWidth: max(1, size * 0.05)) } else {
+                box.fill(.black.opacity(0.35)).offset(y: size * 0.05); box.fill(fill)
+                box.fill(LinearGradient(stops: [.init(color: .white.opacity(0.42), location: 0), .init(color: .white.opacity(0), location: 0.45), .init(color: .black.opacity(0.2), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)); box.strokeBorder(LinearGradient(colors: [.white.opacity(0.6), .black.opacity(0.22)], startPoint: .top, endPoint: .bottom), lineWidth: max(0.7, size * 0.035))
+            }
+            if wild { box.strokeBorder(.white.opacity(0.55), lineWidth: max(1.5, size * 0.05)) }
             Group { if l == "?" { Image(systemName: "sparkle").font(.system(size: size * 0.42, weight: .bold)) } else { Text(l).font(.soft(size * 0.6, .bold)) } }.frame(width: size, height: size).offset(x: points > 0 ? -size * 0.05 : 0)
             if points > 0 { Text("\(points)").font(.soft(size * 0.27, .semibold)).padding(size * 0.06) }
-        }.foregroundStyle(Word.ink).frame(width: size, height: size)
+        }.foregroundStyle(chosen ? Color(0x14122E) : neon && fill != Word.tile && fill != Word.last ? Color(0xFFE79A) : Word.ink).frame(width: size, height: size).shadow(color: neon ? glow.opacity(0.5) : .clear, radius: neon ? size * 0.1 : 0)
     }
 }
 
@@ -280,7 +291,7 @@ struct WordBoard: View {
         if let c = s.board[i] { LetterTile(l: c.l, points: c.wild ? 0 : r.points(c.l), size: k, fill: s.last.contains(i) ? Word.last : Word.tile, wild: c.wild).transition(.scale(scale: 1.35).combined(with: .opacity)) } else if let p = play.placed.first(where: { $0.at == i }), p.id != hidden { LetterTile(l: p.l, points: p.wild ? 0 : r.points(p.l), size: k, fill: Word.mine, wild: p.wild) } else {
             let mid = i == r.mid * r.size + r.mid, b = r.bonus[i]
             ZStack {
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(b.map(Word.fill) ?? Ink.cell)
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(b.map(Word.fill) ?? Word.square)
                 if mid { Image(systemName: "star.fill").font(.system(size: k * 0.5)).foregroundStyle(Ink.warn) } else if let b { VStack(spacing: 0) { Text(b.words.0); Text(b.words.1) }.font(.soft(k * 0.215, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Word.text(b)) }
             }
         }
@@ -329,7 +340,7 @@ private struct WordTable: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) { if s.leads(p) { Image(systemName: "crown.fill").font(.system(size: 10)).foregroundStyle(Ink.warn) } else if p.here, i != s.me, p.bot == nil { Circle().fill(Ink.good).frame(width: 6, height: 6) }; Text(i == s.me ? "You" : p.name).lineLimit(1).minimumScaleFactor(0.7) }.font(.soft(14, .medium)).foregroundStyle(on ? .white : Ink.dim)
             Text("\(p.score)").font(.soft(20, .bold)).monospacedDigit()
-        }.padding(.horizontal, 9).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).background(on ? Color(0x534AB7) : Ink.cell, in: RoundedRectangle(cornerRadius: 11, style: .continuous)).opacity(p.out ? 0.45 : 1).accessibilityElement(children: .combine)
+        }.padding(.horizontal, 9).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).background(on ? Ink.purple : Ink.cell, in: RoundedRectangle(cornerRadius: 11, style: .continuous)).opacity(p.out ? 0.45 : 1).accessibilityElement(children: .combine)
     }
     private var clock: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in

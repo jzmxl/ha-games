@@ -52,53 +52,53 @@ final class Feel {
         get { Store.string("still") != nil ? .off : Store.string("buzz").flatMap(Buzz.init) ?? .strong }
         set { Store.set("still", newValue == .off ? "1" : nil); Store.set("buzz", newValue == .off ? nil : newValue.rawValue) }
     }
-    private let engine = AVAudioEngine(), format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
-    private var nodes: [AVAudioPlayerNode] = [], next = 0, ready = false
+    private let engine = AVAudioEngine()
+    private var nodes: [AVAudioPlayerNode] = [], next = 0, ready = false, kept: [String: AVAudioPCMBuffer] = [:]
     private let thumper = Thumper()
 
-    private func start() -> Bool {
+    /// The recorded sounds: wood on wood, coins, cards, darts and the rest.
+    private func sound(_ n: String) -> AVAudioPCMBuffer? {
+        if let b = kept[n] { return b }
+        guard let f = try? AVAudioFile(forReading: Kit.root.appendingPathComponent("sound/\(n).wav")), let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)), (try? f.read(into: b)) != nil else { return nil }
+        kept[n] = b; return b
+    }
+    private func start(_ format: AVAudioFormat) -> Bool {
         if ready, engine.isRunning { return true }
         if !ready {
             try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-            for _ in 0..<6 { let n = AVAudioPlayerNode(); engine.attach(n); engine.connect(n, to: engine.mainMixerNode, format: format); nodes.append(n) }
+            for _ in 0..<10 { let n = AVAudioPlayerNode(); engine.attach(n); engine.connect(n, to: engine.mainMixerNode, format: format); nodes.append(n) }
             ready = true
         }
         do { try AVAudioSession.sharedInstance().setActive(true); try engine.start(); return true } catch { return false }
     }
-    private func tone(_ from: Double, _ to: Double, _ secs: Double, _ vol: Double, _ wait: Double = 0) {
-        guard Feel.sound, start() else { return }
-        let n = Int((secs + wait) * 44100)
-        guard let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n)), let d = b.floatChannelData?[0] else { return }
-        b.frameLength = AVAudioFrameCount(n); var phase = 0.0; let lead = Int(wait * 44100)
-        for i in 0..<n {
-            if i < lead { d[i] = 0; continue }
-            let t = Double(i - lead) / Double(n - lead); phase += from * pow(to / from, t) / 44100
-            let tri = 4 * abs(phase - (phase + 0.5).rounded(.down)) - 1
-            d[i] = Float(tri * vol * exp(-5 * t) * min(1, Double(i - lead) / 60))
-        }
+    private func hear(_ n: String, _ power: Double = 0.7) {
+        guard Feel.sound, let b = sound(n), start(b.format) else { return }
         let node = nodes[next]; next = (next + 1) % nodes.count
-        node.stop(); node.scheduleBuffer(b); node.play()
+        node.stop(); node.volume = Float(min(1, 0.12 + 0.8 * power)); node.scheduleBuffer(b); node.play()
     }
     func play(_ f: Fx) {
+        // A 3D table makes its own knocks as the pieces land.
+        if Table3.open > 0 { switch f { case .place, .jump: return; default: break } }
         thumper.play(f)
         switch f {
-        case .place: tone(420, 400, 0.09, 0.35)
-        case .jump: tone(300, 280, 0.1, 0.45); tone(190, 180, 0.12, 0.4, 0.06)
-        case .crown: tone(523, 523, 0.2, 0.35); tone(784, 784, 0.25, 0.35, 0.11)
-        case .card: tone(620, 600, 0.16, 0.3)
-        case .bad: tone(180, 160, 0.16, 0.3)
-        case .win: for (i, h) in [523.0, 659, 784].enumerated() { tone(h, h, 0.24, 0.38, Double(i) * 0.11) }
-        case .lose: tone(262, 262, 0.22, 0.35); tone(208, 208, 0.28, 0.35, 0.12)
-        case .lock: tone(660, 660, 0.12, 0.3)
-        case .knock(let v): let h = Double.random(in: 200...420); tone(h, h * 0.45, 0.1, min(0.6, v * 0.7))
-        case .tick: break
-        case .dice: for i in 0..<4 { tone(Double.random(in: 260...520), 180, 0.06, 0.25, Double(i) * 0.09) }
-        case .dart: tone(170, 80, 0.1, 0.55)
-        case .splash: tone(420, 90, 0.28, 0.25)
-        case .boom: tone(150, 34, 0.5, 0.6); tone(90, 30, 0.6, 0.5, 0.05)
-        case .pot: tone(260, 90, 0.18, 0.5)
-        case .deal: for i in 0..<3 { tone(500 + Double(i) * 90, 460 + Double(i) * 90, 0.07, 0.22, Double(i) * 0.07) }
-        case .turn: tone(587, 587, 0.13, 0.3); tone(880, 880, 0.18, 0.3, 0.1)
+        case .hit(let n, let p): hear(n, p)
+        case .place: hear("wood", 0.75)
+        case .jump: hear("wood", 1)
+        case .crown: hear("crown")
+        case .card: hear("card")
+        case .bad: hear("bad")
+        case .win: hear("win", 0.9)
+        case .lose: hear("lose", 0.8)
+        case .lock: hear("lock")
+        case .knock(let v): hear(v > 0.55 ? "clack" : "wood", v)
+        case .tick: hear("tick", 0.35)
+        case .dice: hear("clatter")
+        case .dart: hear("dart", 0.9)
+        case .splash: hear("splash", 0.9)
+        case .boom: hear("boom", 1)
+        case .pot: hear("pot", 0.9)
+        case .deal: hear("deal")
+        case .turn: hear("turn")
         }
     }
 }
@@ -113,6 +113,20 @@ final class Thumper {
 
     static func hits(_ f: Fx) -> [Hit] {
         switch f {
+        case .hit(let n, let p):
+            let h = Float(min(1, max(0.3, p)))
+            switch n {
+            case "boom": return hits(.boom)
+            case "splash": return hits(.splash)
+            case "dart": return hits(.dart)
+            case "pot": return hits(.pot)
+            case "slide": return [(0, 0.45, 0.2, 0.25)]
+            case "step": return [(0, 0.6, 0.6, 0)]
+            case "coin", "clack": return [(0, h, 0.9, h > 0.6 ? 0.03 : 0)]
+            case "cushion": return [(0, h, 0.3, h > 0.6 ? 0.04 : 0)]
+            case "clatter": return [(0, h, 0.7, 0), (0.05, h * 0.7, 0.9, 0)]
+            default: return [(0, h, 0.55, h > 0.5 ? 0.05 : 0)]
+            }
         case .place: return [(0, 1, 0.6, 0.05)]
         case .jump: return [(0, 1, 0.7, 0.06), (0.09, 1, 0.3, 0.1)]
         case .crown: return [(0, 0.8, 0.6, 0.06), (0.11, 1, 0.8, 0.16)]
@@ -135,7 +149,7 @@ final class Thumper {
     func play(_ f: Fx) {
         let level = Feel.buzz, t = uptime()
         guard level != .off else { return }
-        if case .knock = f { guard t - lastAt > 0.035 else { return } } // a break can be a dozen knocks at once
+        switch f { case .knock, .hit: guard t - lastAt > 0.035 else { return }; default: break } // a break can be a dozen knocks at once
         lastAt = t
         let l = Thumper.hits(f), power: Float = level == .strong ? 1 : 0.55
         guard able, wake() else { for h in l { after(h.at) { self.heavy.impactOccurred(intensity: CGFloat(h.hard * power)) } }; return }

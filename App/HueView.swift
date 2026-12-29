@@ -8,7 +8,7 @@ enum Hue {
 }
 private struct Dot: View {
     var c: String, size: CGFloat
-    var body: some View { Circle().fill(Hue.fill(c)).overlay(Circle().strokeBorder(c == "Black" ? Color(0x6B6E96) : .clear, lineWidth: max(1, size * 0.04))).frame(width: size, height: size).accessibilityLabel(c) }
+    var body: some View { Circle().fill(Hue.fill(c)).overlay(Circle().fill(RadialGradient(colors: [.clear, .black.opacity(0.4)], center: UnitPoint(x: 0.38, y: 0.32), startRadius: size * 0.22, endRadius: size * 0.62))).overlay(Ellipse().fill(RadialGradient(colors: [.white.opacity(0.85), .white.opacity(0)], center: .center, startRadius: 0, endRadius: size * 0.2)).frame(width: size * 0.42, height: size * 0.26).rotationEffect(.degrees(-24)).offset(x: -size * 0.12, y: -size * 0.27)).overlay(Circle().strokeBorder(c == "Black" ? Color(0x6B6E96) : .clear, lineWidth: max(1, size * 0.04))).frame(width: size, height: size).shadow(color: Skin.name == "neon" ? Hue.fill(c).opacity(0.7) : .black.opacity(0.45), radius: size * 0.08, y: Skin.name == "neon" ? 0 : size * 0.05).accessibilityLabel(c) }
 }
 struct QR: View {
     var url: URL

@@ -30,7 +30,7 @@ struct TumbleView: View {
         VStack(spacing: 10) {
             Level(play: play)
             if play.online {
-                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 7) { ForEach(Array(play.seats.enumerated()), id: \.offset) { _, s in Text(s.name).font(.soft(15, .semibold)).padding(.horizontal, 13).frame(minHeight: 38).background(s.now ? Ink.purple : Ink.raise, in: Capsule()).foregroundStyle(s.now ? Color(0x140A33) : Ink.text).opacity(s.here ? 1 : 0.5) } } }
+                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 7) { ForEach(Array(play.seats.enumerated()), id: \.offset) { _, s in Text(s.name).font(.soft(15, .semibold)).padding(.horizontal, 13).frame(minHeight: 38).background(s.now ? Ink.purple : Ink.raise, in: Capsule()).foregroundStyle(s.now ? Ink.on : Ink.text).opacity(s.here ? 1 : 0.5) } } }
             } else if play.moves > 0 { Button("Restack") { play.again() }.pill(height: 44) }
         }
     }
@@ -76,7 +76,16 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
     private var yaw = 0.72, pitch = 0.3, zoom = 1.0, fit = 30.0, mid = 4.0, midX = 0.0, midZ = 0.0
     private var pull: (x: Double, y: Double, ux: Double, uy: Double, px: Double, from: Double)?
     private var fingers: [UITouch] = [], pinch = 0.0, knocked = 0.0
-    private static let woods: [(off: [SCNMaterial], on: [SCNMaterial])] = [(0xF3D3A0, 0xB07A3C), (0xECC68D, 0xA06A2F), (0xF7DCB0, 0xBB8748), (0xE5BA7E, 0x94602A)].map { b, l in (faces(b, l, false), faces(b, l, true)) }
+    private var woods: [(off: [SCNMaterial], on: [SCNMaterial])] = []
+    /// What the blocks and the table are made of in each look.
+    private struct Stuff { var blocks: [(UInt32, UInt32)], top: UInt32, side: UInt32, sky: (UInt32, CGFloat), sun: (UInt32, CGFloat), rough: Double, coat: Double, room: CGFloat }
+    private static var stuff: Stuff {
+        switch Skin.name {
+        case "wood": return Stuff(blocks: [(0xE9C48A, 0xA4692F), (0xDDB176, 0x925A27), (0xF0D3A0, 0xB37B3E), (0xD4A264, 0x84511F)], top: 0x6B3A1C, side: 0x3E1D0B, sky: (0xFFE9CC, 160), sun: (0xFFE9C8, 900), rough: 0.42, coat: 0.6, room: 0.5)
+        case "neon": return Stuff(blocks: [(0x0C1226, 0x38D8FF), (0x160A24, 0xFF4FB4), (0x120C2A, 0xB46BFF), (0x0A1A1A, 0x55FF9E)], top: 0x171040, side: 0x0A0C1A, sky: (0x8FB4FF, 90), sun: (0xCFD8FF, 260), rough: 0.2, coat: 1, room: 0.3)
+        default: return Stuff(blocks: [(0xA58BFF, 0x6A48D6), (0x8FA0FF, 0x4A58C0), (0xC39BFF, 0x7E4FCF), (0x7FC4FF, 0x3C7FC0)], top: 0x3A2F86, side: 0x1D1846, sky: (0xE8E4FF, 160), sun: (0xFFF4E6, 860), rough: 0.26, coat: 0.8, room: 0.45)
+        }
+    }
 
     init(_ p: TumblePlay) {
         play = p
@@ -85,11 +94,12 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
         antialiasingMode = .multisampling4X; isMultipleTouchEnabled = true; rendersContinuously = true; isPlaying = true; preferredFramesPerSecond = 60; autoenablesDefaultLighting = false
         s.physicsWorld.gravity = SCNVector3(0, -18, 0); s.physicsWorld.contactDelegate = self
         let c = SCNCamera(); c.fieldOfView = 32; c.projectionDirection = .vertical; c.zNear = 0.1; c.zFar = 200; eye.camera = c; s.rootNode.addChildNode(eye); pointOfView = eye
-        let sky = SCNNode(); sky.light = SCNLight(); sky.light!.type = .ambient; sky.light!.color = UIColor(Color(0xB9B4E8)); sky.light!.intensity = 520; s.rootNode.addChildNode(sky)
-        let sun = SCNNode(); let d = SCNLight(); d.type = .directional; d.color = UIColor(Color(0xFFF1DC)); d.intensity = 820; d.castsShadow = true; d.shadowMode = .deferred; d.shadowColor = UIColor(white: 0, alpha: 0.45); d.shadowRadius = 5; d.shadowSampleCount = 12; d.shadowMapSize = CGSize(width: 2048, height: 2048); d.orthographicScale = 15; d.zNear = 1; d.zFar = 60
+        let sky = SCNNode(); sky.light = SCNLight(); sky.light!.type = .ambient; let k = Self.stuff; woods = k.blocks.map { b, l in (Self.faces(b, l, false), Self.faces(b, l, true)) }; sky.light!.color = UIColor(Color(k.sky.0)); sky.light!.intensity = k.sky.1; s.lightingEnvironment.contents = Kit.root.appendingPathComponent("room.hdr"); s.lightingEnvironment.intensity = k.room; s.rootNode.addChildNode(sky)
+        let sun = SCNNode(); let d = SCNLight(); d.type = .directional; d.color = UIColor(Color(k.sun.0)); d.intensity = k.sun.1; d.castsShadow = true; d.shadowMode = .deferred; d.shadowColor = UIColor(white: 0, alpha: 0.45); d.shadowRadius = 5; d.shadowSampleCount = 12; d.shadowMapSize = CGSize(width: 2048, height: 2048); d.orthographicScale = 15; d.zNear = 1; d.zFar = 60
         sun.light = d; sun.position = SCNVector3(10, 23, 13); sun.look(at: SCNVector3(0, 4, 0)); s.rootNode.addChildNode(sun)
         let top = SCNCylinder(radius: 9, height: 0.7); top.radialSegmentCount = 96
-        let felt = SCNMaterial(); felt.diffuse.contents = UIColor(Color(0x5B45B8)); felt.lightingModel = .lambert; let edge = SCNMaterial(); edge.diffuse.contents = UIColor(Color(0x3A2A86)); edge.lightingModel = .lambert
+        let felt = SCNMaterial(), edge = SCNMaterial(); for (m, c) in [(felt, k.top), (edge, k.side)] { m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(Color(c)); m.roughness.contents = NSNumber(value: 0.4); m.metalness.contents = NSNumber(value: 0); m.clearCoat.contents = NSNumber(value: 0.5) }
+        if Skin.name == "wood", let i = Kit.picture("mahogany") { felt.diffuse.contents = i; felt.diffuse.wrapS = .repeat; felt.diffuse.wrapT = .repeat; felt.diffuse.contentsTransform = SCNMatrix4MakeScale(3, 3, 1); felt.diffuse.mipFilter = .linear }
         top.materials = [edge, felt, edge]; let t = SCNNode(geometry: top); t.position = SCNVector3(0, -0.35, 0); s.rootNode.addChildNode(t)
         let floor = SCNNode(); floor.physicsBody = SCNPhysicsBody(type: .static, shape: SCNPhysicsShape(geometry: SCNBox(width: 200, height: 2, length: 200, chamferRadius: 0), options: nil)); floor.position = SCNVector3(0, -1, 0); floor.physicsBody!.friction = 0.6; s.rootNode.addChildNode(floor)
         let l = CADisplayLink(target: Pull(self), selector: #selector(Pull.tick(_:))); l.add(to: .main, forMode: .common); link = l
@@ -99,27 +109,36 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
     private final class Pull: NSObject { weak var v: TowerView?; init(_ v: TowerView) { self.v = v }; @objc func tick(_ l: CADisplayLink) { v?.draw(at: l.timestamp) } }
 
     private static func faces(_ base: UInt32, _ line: UInt32, _ lit: Bool) -> [SCNMaterial] {
+        let look = Skin.name, wood = look == "wood", neon = look == "neon", k = stuff
         func face(_ end: Bool) -> SCNMaterial {
-            let size = CGSize(width: end ? 96 : 288, height: 66)
+            let size = CGSize(width: end ? 96 : 288, height: 66), all = CGRect(origin: .zero, size: size)
             let img = UIGraphicsImageRenderer(size: size).image { x in
-                let g = x.cgContext; UIColor(Color(base)).setFill(); g.fill(CGRect(origin: .zero, size: size))
-                for i in 0..<(end ? 9 : 15) {
-                    g.setStrokeColor(UIColor(Color(line)).withAlphaComponent(.random(in: 0.12...0.42)).cgColor); g.setLineWidth(.random(in: 0.6...2)); g.beginPath()
-                    if end { g.addArc(center: CGPoint(x: 48 + .random(in: -3...3), y: 110), radius: 30 + CGFloat(i) * 11, startAngle: .pi, endAngle: 0, clockwise: false) } else { let y = CGFloat.random(in: 0...66), a = CGFloat.random(in: -7...7); g.move(to: CGPoint(x: 0, y: y)); g.addCurve(to: CGPoint(x: 288, y: y + .random(in: -4...4)), control1: CGPoint(x: 90, y: y + a), control2: CGPoint(x: 190, y: y - a)) }
-                    g.strokePath()
+                let g = x.cgContext; UIColor(Color(base)).setFill(); g.fill(all)
+                if neon {
+                    let c = UIColor(Color(line)).cgColor; g.setShadow(offset: .zero, blur: 14, color: c); g.setStrokeColor(c); g.setLineWidth(5); for _ in 0..<3 { g.stroke(all.insetBy(dx: 3, dy: 3)) }
+                } else if wood {
+                    for i in 0..<(end ? 9 : 22) {
+                        g.setStrokeColor(UIColor(Color(line)).withAlphaComponent(.random(in: 0.12...0.42)).cgColor); g.setLineWidth(.random(in: 0.6...2)); g.beginPath()
+                        if end { g.addArc(center: CGPoint(x: 48 + .random(in: -3...3), y: 110), radius: 30 + CGFloat(i) * 11, startAngle: .pi, endAngle: 0, clockwise: false) } else { let y = CGFloat.random(in: 0...66), a = CGFloat.random(in: -7...7); g.move(to: CGPoint(x: 0, y: y)); g.addCurve(to: CGPoint(x: 288, y: y + .random(in: -4...4)), control1: CGPoint(x: 90, y: y + a), control2: CGPoint(x: 190, y: y - a)) }
+                        g.strokePath()
+                    }
+                    g.setStrokeColor(UIColor(Color(0x7A4517)).withAlphaComponent(0.35).cgColor); g.setLineWidth(4); g.stroke(all)
+                } else {
+                    let c = [UIColor(Color(line)).withAlphaComponent(0).cgColor, UIColor(Color(line)).withAlphaComponent(0.75).cgColor] as CFArray
+                    if let f = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: c, locations: [0.3, 1]) { g.drawLinearGradient(f, start: .zero, end: CGPoint(x: 0, y: 66), options: []) }
+                    g.setStrokeColor(UIColor(Color(0x1A1450)).withAlphaComponent(0.55).cgColor); g.setLineWidth(5); g.stroke(all); g.setStrokeColor(UIColor.white.withAlphaComponent(0.3).cgColor); g.setLineWidth(2); g.stroke(all.insetBy(dx: 4, dy: 4))
                 }
-                g.setStrokeColor(UIColor(Color(0x7A4517)).withAlphaComponent(0.3).cgColor); g.setLineWidth(4); g.stroke(CGRect(origin: .zero, size: size))
             }
-            let m = SCNMaterial(); m.lightingModel = .lambert; m.diffuse.contents = img; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
-            if end { m.multiply.contents = UIColor(Color(0xF0DCC4)) }
-            if lit { m.emission.contents = UIColor(Color(0x4A3A8C)) }
+            let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = img; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.roughness.contents = NSNumber(value: k.rough); m.metalness.contents = NSNumber(value: 0); m.clearCoat.contents = NSNumber(value: k.coat); m.clearCoatRoughness.contents = NSNumber(value: 0.2)
+            if end, wood { m.multiply.contents = UIColor(Color(0xF0DCC4)) }
+            if neon { m.emission.contents = img; m.emission.intensity = lit ? 1.5 : 0.9 } else if lit { m.emission.contents = UIColor(Color(wood ? 0x5A4300 : 0x4A3A8C)) }
             return m
         }
         let side = face(false), end = face(true); return [side, end, side, end, side, side] // front, right, back, left, top, bottom
     }
     private func build() {
         nodes.forEach { $0.removeFromParentNode() }; falling = false; shown = play.tower
-        nodes = play.blocks.map { b in let g = SCNBox(width: 2.97, height: 0.685, length: 0.965, chamferRadius: 0.035); g.materials = Self.woods[b.wood].off; let n = SCNNode(geometry: g); scene!.rootNode.addChildNode(n); return n }
+        nodes = play.blocks.map { b in let g = SCNBox(width: 2.97, height: 0.685, length: 0.965, chamferRadius: 0.035); g.materials = woods[b.wood].off; let n = SCNNode(geometry: g); scene!.rootNode.addChildNode(n); return n }
     }
     private func draw(at t: Double) {
         let dt = before == 0 ? 0.016 : t - before; before = t
@@ -130,7 +149,7 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
         if let f = play.fall { if !falling { drop(f) } } else {
             for (i, b) in play.blocks.enumerated() {
                 let n = nodes[i]; n.simdPosition = SIMD3(Float(b.pos.x), Float(b.pos.y), Float(b.pos.z)); n.simdOrientation = simd_quatf(ix: Float(b.rot.x), iy: Float(b.rot.y), iz: Float(b.rot.z), r: Float(b.rot.w))
-                let want = b.lit ? Self.woods[b.wood].on : Self.woods[b.wood].off; if n.geometry!.materials.first !== want.first { n.geometry!.materials = want }
+                let want = b.lit ? woods[b.wood].on : woods[b.wood].off; if n.geometry!.materials.first !== want.first { n.geometry!.materials = want }
             }
         }
         // Keep the whole tower in view, whatever the shape of the screen.
@@ -149,7 +168,7 @@ final class TowerView: SCNView, SCNPhysicsContactDelegate {
         for (i, n) in nodes.enumerated() {
             let b = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: SCNBox(width: 2.94, height: 0.676, length: 0.95, chamferRadius: 0), options: nil))
             b.mass = 1; b.friction = 0.35; b.restitution = 0.16; b.damping = 0.05; b.angularDamping = 0.12; b.contactTestBitMask = ~0
-            n.geometry!.materials = Self.woods[play.blocks[i].wood].off; n.physicsBody = b
+            n.geometry!.materials = woods[play.blocks[i].wood].off; n.physicsBody = b
             // A little extra scatter, so it breaks up instead of landing as one piece.
             let loose = min(1, Double(i) / 12), v0 = f.velocity[i], s0 = f.spin[i]
             let v = V3(v0.x + .random(in: -1.5...1.5) * loose, .random(in: 0...1.2) * loose, v0.z + .random(in: -1.5...1.5) * loose), s = V3(s0.x + .random(in: -1.6...1.6) * loose, s0.y + .random(in: -1.6...1.6) * loose, s0.z + .random(in: -1.6...1.6) * loose), m = (s.x * s.x + s.y * s.y + s.z * s.z).squareRoot()

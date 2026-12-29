@@ -6,8 +6,8 @@ struct ModeIcon: View {
         ZStack {
             switch m {
             case .classic: Image(systemName: "number").foregroundStyle(Ink.dim); Mark(p: 0, weight: 0.2).frame(width: 11, height: 11)
-            case .vanish: Circle().stroke(Ink.blue, style: StrokeStyle(lineWidth: 2.5, dash: [3, 4])).frame(width: 13, height: 13).offset(x: -6, y: -6).opacity(0.6); Circle().stroke(Ink.blue, lineWidth: 3).frame(width: 14, height: 14).offset(x: 6, y: 6)
-            case .big: Circle().stroke(Ink.blue, lineWidth: 3).frame(width: 27, height: 27); Mark(p: 0, weight: 0.2).frame(width: 13, height: 13)
+            case .vanish: Circle().stroke(Ink.side(1), style: StrokeStyle(lineWidth: 2.5, dash: [3, 4])).frame(width: 13, height: 13).offset(x: -6, y: -6).opacity(0.6); Circle().stroke(Ink.side(1), lineWidth: 3).frame(width: 14, height: 14).offset(x: 6, y: 6)
+            case .big: Circle().stroke(Ink.side(1), lineWidth: 3).frame(width: 27, height: 27); Mark(p: 0, weight: 0.2).frame(width: 13, height: 13)
             case .nine: Image(systemName: "square.grid.3x3").foregroundStyle(Ink.dim); RoundedRectangle(cornerRadius: 2).stroke(Ink.purple, lineWidth: 2.5).frame(width: 10, height: 10)
             case .four: ForEach(0..<4, id: \.self) { i in Mark(p: 0, weight: 0.24).frame(width: 9, height: 9).offset(x: CGFloat(i) * 8 - 12, y: CGFloat(i) * 8 - 12) }
             case .back: Image(systemName: "arrow.uturn.backward").foregroundStyle(Ink.warn)
@@ -127,28 +127,13 @@ struct NoughtsBoard: View {
             HStack(spacing: 9) { card(0); card(1) }
             SayLine(line: play.line)
             if play.set.blitz { TimeBar(due: play.due, total: 5, running: play.g.w == nil && play.end == nil) }
-            Group { if play.g.m == .nine { nine } else { grid(0, play.g.m == .four ? 5 : 3, gap: play.g.m == .four ? 6 : 9) } }.aspectRatio(1, contentMode: .fit)
+            NoughtsGrid(play: play)
             low
             Spacer(minLength: 0)
         }.padding(.horizontal, 14).padding(.top, 4).frame(maxWidth: 560).frame(maxWidth: .infinity, maxHeight: .infinity).animation(.spring(response: 0.35, dampingFraction: 0.85), value: play.end != nil)
     }
     private func card(_ p: Int) -> some View {
         SideCard(name: play.names[p], note: "", score: play.set.best > 1 ? play.sc[p] : nil, on: play.g.w == nil && play.end == nil && play.g.t == p, off: play.away(p), tint: Ink.side(p)) { Mark(p: p).padding(3) }
-    }
-    private func grid(_ from: Int, _ n: Int, gap: CGFloat) -> some View {
-        VStack(spacing: gap) { ForEach(0..<n, id: \.self) { y in HStack(spacing: gap) { ForEach(0..<n, id: \.self) { x in Square(play: play, i: from + y * n + x, n: n, nine: play.g.m == .nine) } } } }
-    }
-    private var nine: some View {
-        VStack(spacing: 7) { ForEach(0..<3, id: \.self) { y in HStack(spacing: 7) { ForEach(0..<3, id: \.self) { x in nest(y * 3 + x) } } } }
-    }
-    private func nest(_ k: Int) -> some View {
-        let g = play.g, won = g.W[k], lit = g.w == nil && won < 0 && (g.f < 0 || g.f == k), hit = g.line?.contains(k) ?? false
-        return ZStack {
-            grid(k * 9, 3, gap: 3).padding(5).opacity(won >= 0 ? 0.22 : 1)
-            if won == 0 || won == 1 { Mark(p: won, weight: 0.14).padding(12).transition(.scale(scale: 0.4).combined(with: .opacity)) }
-        }
-        .background(hit ? Ink.warn.opacity(0.25) : Ink.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(hit ? Ink.warn : lit ? Ink.go : .clear, lineWidth: 2.5)).animation(.easeOut(duration: 0.2), value: lit)
     }
     @ViewBuilder private var low: some View {
         if let e = play.end { EndPanel(end: e) } else if !play.watching {
@@ -172,24 +157,5 @@ struct NoughtsBoard: View {
                 }
             }
         }
-    }
-}
-private struct Square: View {
-    @ObservedObject var play: NoughtsPlay
-    var i: Int, n: Int, nine: Bool
-    var body: some View {
-        let g = play.g, o = g.own(i), s = g.m == .big && o > 0 ? g.size(i) : 2, blocked = g.blocked == i, hit = !nine && (g.line?.contains(i) ?? false), can = play.canUse(i), banned = o == 0 && play.ban.contains(i)
-        let r: CGFloat = nine ? 5 : n == 5 ? 10 : 18
-        Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.65)) { play.tap(i) } } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: r, style: .continuous).fill(hit ? Ink.warn.opacity(0.28) : nine ? Ink.raise : Ink.cell)
-                if blocked { Image(systemName: "lock.fill").font(.system(size: nine ? 11 : 26, weight: .semibold)).foregroundStyle(Ink.warn) } else if banned { Image(systemName: "nosign").font(.system(size: 28)).foregroundStyle(Ink.line) } else if o > 0 {
-                    GeometryReader { b in let k: CGFloat = g.m == .big ? [0.34, 0.56, 0.84][s] : 0.72; Mark(p: o - 1, weight: g.m == .big ? [0.22, 0.17, 0.13][s] : 0.16).frame(width: b.size.width * k, height: b.size.height * k).position(x: b.size.width / 2, y: b.size.height / 2) }
-                        .opacity(play.fading == i ? 0.35 : 1).id("\(i)-\(o)-\(s)").transition(.scale(scale: 0.3).combined(with: .opacity))
-                }
-                if can || play.from == i { RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(play.from == i ? Ink.text : Ink.warn, lineWidth: 2.5) }
-            }.contentShape(Rectangle())
-        }.buttonStyle(.plain).aspectRatio(1, contentMode: .fit)
-        .accessibilityLabel("\(nine ? "Board \(i / 9 + 1), " : "")row \((nine ? i % 9 : i) / n + 1) column \((nine ? i % 9 : i) % n + 1), \(blocked ? "blocked" : o == 1 ? "cross" : o == 2 ? "nought" : "empty")")
     }
 }

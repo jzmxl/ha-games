@@ -3,11 +3,22 @@ import SwiftUI
 extension Color {
     init(_ hex: UInt32) { self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
 }
-/// Midnight.
+/// The screen colours of the chosen look.
 enum Ink {
-    static let back = Color(0x12131F), cell = Color(0x1E2033), raise = Color(0x2A2D47), line = Color(0x3A3E60), text = Color(0xE9E8FF), dim = Color(0xA9AACB)
-    static let purple = Color(0xA58BFF), blue = Color(0x5CC8FF), go = Color(0x8E6CFF), warn = Color(0xFFC861), good = Color(0x5FE0A8), bad = Color(0xFF8A9B)
-    static func side(_ p: Int) -> Color { p == 1 ? blue : purple }
+    static var back: Color { Skin.now.back }
+    static var cell: Color { Skin.now.cell }
+    static var raise: Color { Skin.now.raise }
+    static var line: Color { Skin.now.line }
+    static var text: Color { Skin.now.text }
+    static var dim: Color { Skin.now.dim }
+    /// The look's main colour, for buttons and whatever is chosen, and the colour of words on top of it.
+    static var purple: Color { Skin.now.x }
+    static var go: Color { Skin.now.x }
+    static var on: Color { Skin.now.on }
+    static var warn: Color { Skin.now.warn }
+    static var good: Color { Skin.now.good }
+    static var bad: Color { Skin.now.bad }
+    static func side(_ p: Int) -> Color { Skin.now.six[p == 1 ? 1 : 0] }
 }
 extension Font {
     static func soft(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .rounded) }
@@ -21,7 +32,7 @@ struct Pill: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: height).padding(.horizontal, 10)
-            .foregroundStyle(!on || faint ? Ink.dim : kind == .go ? Color(0x140A33) : kind == .danger ? Ink.bad : Ink.text)
+            .foregroundStyle(!on || faint ? Ink.dim : kind == .go ? Ink.on : kind == .danger ? Ink.bad : Ink.text)
             .background(!on || faint ? Ink.cell : kind == .go ? Ink.purple : Ink.raise, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(!on || faint ? Ink.line : .clear, lineWidth: 1)).scaleEffect(c.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.12), value: c.isPressed)
     }
@@ -42,14 +53,14 @@ struct MenuRow: View {
             Image(systemName: icon).font(.system(size: 21, weight: .semibold)).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(.headline, design: .rounded))
-                Text(note).font(.system(.subheadline, design: .rounded)).foregroundStyle(main ? Color(0x2B1B63) : Ink.dim)
+                Text(note).font(.system(.subheadline, design: .rounded)).foregroundStyle(main ? Ink.on.opacity(0.75) : Ink.dim)
             }
             Spacer(minLength: 0)
             if let badge { Text(badge).font(.soft(14, .semibold)).padding(.horizontal, 9).padding(.vertical, 4).background(Ink.warn, in: Capsule()).foregroundStyle(Color(0x2B1D00)) }
             Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).opacity(0.6)
         }
         .multilineTextAlignment(.leading).padding(16).frame(maxWidth: .infinity, minHeight: 68)
-        .foregroundStyle(main ? Color(0x140A33) : Ink.text)
+        .foregroundStyle(main ? Ink.on : Ink.text)
         .background(main ? Ink.purple : Ink.cell, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(Rectangle())
     }
@@ -143,7 +154,7 @@ struct Mark: View {
     var body: some View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height), w = s * weight, style = StrokeStyle(lineWidth: w, lineCap: .round)
-            Group { if p == 0 { Cross().stroke(Ink.purple, style: style).padding(w * 0.9) } else { Circle().stroke(Ink.blue, style: style).padding(w * 0.6) } }.frame(width: s, height: s).position(x: g.size.width / 2, y: g.size.height / 2)
+            Group { if p == 0 { Cross().stroke(Ink.side(0), style: style).padding(w * 0.9) } else { Circle().stroke(Ink.side(1), style: style).padding(w * 0.6) } }.frame(width: s, height: s).position(x: g.size.width / 2, y: g.size.height / 2)
         }
     }
 }
@@ -159,7 +170,7 @@ struct Disc: View {
     var p: Int, king = false
     var body: some View {
         GeometryReader { g in
-            let s = min(g.size.width, g.size.height), a = p == 0 ? Color(0xA58BFF) : Color(0x5CC8FF), b = p == 0 ? Color(0x7450E0) : Color(0x1D86BF)
+            let s = min(g.size.width, g.size.height), a = Ink.side(p), b = Color.black.opacity(0.38)
             ZStack {
                 Circle().fill(p == 0 ? Color(0x6A48D6) : Color(0x2187BE)).frame(width: s * 0.88, height: s * 0.88).offset(y: s * 0.03)
                 Circle().fill(a).frame(width: s * 0.84, height: s * 0.84)

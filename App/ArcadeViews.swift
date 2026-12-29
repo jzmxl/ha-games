@@ -9,9 +9,11 @@ extension Game {
 }
 /// The colours for up to six players: a fill and a darker edge.
 enum Six {
-    static let fill = [Color(0xA58BFF), Color(0x5CC8FF), Color(0x5FE0A8), Color(0xFFC861), Color(0xF58DB8), Color(0xFF9A62)]
+    /// White and black, as the look makes them.
+    private static func man(_ k: String) -> Color { ["midnight": k == "white" ? Color(0xF6F3FF) : Color(0x8F8AC8), "wood": k == "white" ? Color(0xEEDCB8) : Color(0x8A5A3A), "neon": k == "white" ? Color(0x38D8FF) : Color(0xFF3FAE)][Skin.name] ?? .white }
+    static var fill: [Color] { Skin.now.six }
     static let edge = [Color(0x6A48D6), Color(0x2187BE), Color(0x26946A), Color(0xB9811B), Color(0xB4446F), Color(0xBC5A26)]
-    static func of(_ c: Int) -> Color { c == -1 ? Color(0xF6F3FF) : c == -2 ? Color(0x8F8AC8) : fill[((c % 6) + 6) % 6] }
+    static func of(_ c: Int) -> Color { c == -1 ? man("white") : c == -2 ? man("black") : fill[((c % 6) + 6) % 6] }
 }
 
 /// The front page of one of the newer games.
@@ -108,8 +110,7 @@ struct ArcadeView: View {
                 case .chess: ChessBoard(play: play)
                 case .four: FourBoard(play: play)
                 case .cards: CardTable(play: play)
-                case .ludo: LudoBoard(play: play)
-                case .snakes: SnakesBoard(play: play)
+                case .ludo, .snakes: DiceBoard(play: play)
                 case .darts: DartBoard(play: play)
                 case .carrom: CarromBoard(play: play)
                 default: SeaBoard(play: play)

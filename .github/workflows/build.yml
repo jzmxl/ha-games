@@ -47,9 +47,9 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
           xcrun simctl install "$ID" sim/Build/Products/Debug-iphonesimulator/HAGames.app
           [[ $MSG == *'[pictures]'* ]] && for s in $(cat .github/screens.txt); do
-            n=${s%%=*}; a=${s#*=}
+            n=${s%%=*}; a=${s#*=}; w=midnight; [[ $a == *,* ]] && w=${a#*,} && a=${a%,*}
             xcrun simctl terminate "$ID" uk.co.jzmxl.hagames 2>/dev/null
-            xcrun simctl launch "$ID" uk.co.jzmxl.hagames -screen "$a" -auto 1 >/dev/null; sleep ${WAIT:-5}
+            xcrun simctl launch "$ID" uk.co.jzmxl.hagames -screen "$a" -wear "$w" -auto 1 >/dev/null; sleep ${WAIT:-5}
             [[ $n == live* ]] && sleep 40
             xcrun simctl io "$ID" screenshot --type=jpeg "out/$n.jpg" 2>/dev/null || echo "no picture of $n" | tee -a out/log.txt
             xcrun simctl spawn "$ID" launchctl list | grep -q hagames || echo "CRASHED on $n" | tee -a out/log.txt
@@ -65,4 +65,4 @@ jobs:
       - name: Publish the app
         if: steps.first.outputs.go == 'yes'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v1.1-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 1.1 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."
+        run: gh release create "v2.0-${{ github.run_number }}" out/Games.ipa --target "$GITHUB_SHA" --title "Games 2.0 (${{ github.run_number }})" --notes "Unsigned .ipa for iOS 16 or later. Sign it with your own certificate to install it."

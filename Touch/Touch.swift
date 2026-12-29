@@ -3,8 +3,9 @@ import XCTest
 /// Uses the app the way a finger would.
 final class Touch: XCTestCase {
     private let app = XCUIApplication()
+    private var look = "midnight"
     override func setUp() { continueAfterFailure = false; try? FileManager.default.createDirectory(atPath: "/tmp/shots", withIntermediateDirectories: true) }
-    private func open(_ s: String?) { app.launchArguments = s.map { ["-screen", $0] } ?? []; app.launch() }
+    private func open(_ s: String?) { app.launchArguments = (s.map { ["-screen", $0] } ?? []) + ["-wear", look]; app.launch() }
     private func shot(_ n: String) { try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.8)?.write(to: URL(fileURLWithPath: "/tmp/shots/t-\(n).jpg")) }
     private func any(_ text: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", text)).firstMatch }
     private func see(_ text: String, _ secs: Double = 6, _ line: UInt = #line) { XCTAssertTrue(any(text).waitForExistence(timeout: secs), "didn't see \(text)", line: line) }
@@ -87,7 +88,7 @@ final class Touch: XCTestCase {
     }
     func testCarrom() {
         start("carrom-two"); let b = any("Carrom board"); XCTAssertTrue(b.waitForExistence(timeout: 6)); see("White to play"); app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5); shot("carrom")
-        pull(b, (0.5, 0.798), (0.52, 0.99)); for i in 0..<5 { shot("carrom-shot\(i)"); usleep(250_000) }; sleep(6); shot("carrom-after"); XCTAssertTrue(any("Black to play").exists || any("White potted").exists || any("White").exists)
+        pull(b, (0.5, 0.714), (0.52, 0.93)); for i in 0..<5 { shot("carrom-shot\(i)"); usleep(250_000) }; sleep(6); shot("carrom-after"); XCTAssertTrue(any("Black to play").exists || any("White potted").exists || any("White").exists)
     }
     func testSeaBattle() {
         start("sea-bot"); see("Place your ships"); app.buttons["Shuffle"].tap(); any("Ship of 5").tap(); sleep(1); shot("sea-set"); app.buttons["Shuffle"].tap(); app.buttons["Ready"].tap()
@@ -96,5 +97,11 @@ final class Touch: XCTestCase {
     func testHomeAndVibration() {
         open(nil); XCTAssertTrue(app.staticTexts["Board games"].waitForExistence(timeout: 6)); for g in ["Chess", "Drop Four", "Ludo", "Sea Battle"] { XCTAssertTrue(app.buttons[g].exists, g) }; shot("home"); app.swipeUp(); shot("home-low")
         app.tabBars.buttons["Settings"].tap(); app.buttons["Normal"].tap(); XCTAssertTrue(app.buttons["Normal"].isSelected); app.buttons["Strong"].tap(); XCTAssertTrue(app.buttons["Strong"].isSelected); shot("vibration")
+    }
+    func testLooks() {
+        open("settings"); see("Real wood"); XCTAssertTrue(app.buttons["Midnight"].isSelected); app.buttons["Real wood"].tap(); sleep(1); XCTAssertTrue(app.buttons["Real wood"].isSelected); shot("look-wood")
+        app.buttons["From above"].tap(); app.tabBars.buttons["Games"].tap(); app.buttons["Chess"].tap(); any("Two on this phone").tap(); app.buttons["Play"].tap(); see("e2, white pawn"); any("e2, white pawn").tap(); see("e4, empty, you can move here"); any("e4, empty").tap(); see("e4, white pawn"); sleep(1); shot("above")
+        app.navigationBars.buttons.firstMatch.tap(); app.navigationBars.buttons.firstMatch.tap(); app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Settings"].tap(); app.buttons["At an angle"].tap(); app.buttons["Neon"].tap(); sleep(1); XCTAssertTrue(app.buttons["Neon"].isSelected); shot("look-neon"); app.buttons["Midnight"].tap()
     }
 }

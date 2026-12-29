@@ -22,7 +22,7 @@ struct Badge: View {
             }
         }.frame(width: size, height: size).accessibilityHidden(true)
     }
-    private func bar(_ w: CGFloat) -> some View { RoundedRectangle(cornerRadius: 1.5).fill(Color(0xF3D3A0)).frame(width: size * w, height: size * 0.12) }
+    private func bar(_ w: CGFloat) -> some View { RoundedRectangle(cornerRadius: 1.5).fill(Skin.name == "wood" ? Color(0xE9C48A) : Skin.name == "neon" ? Color(0x38D8FF) : Ink.purple).frame(width: size * w, height: size * 0.12) }
 }
 
 struct HomeView: View {
@@ -200,11 +200,19 @@ struct SettingsView: View {
     @State private var server = Host.base
     @State private var sound = Feel.sound
     @State private var buzz = Feel.buzz
+    @ObservedObject private var skin = Skin.shared
     @State private var state = ""
     @State private var checking = false
     var body: some View {
         Form { Group {
             Section("Your name") { TextField("Name", text: $name).textContentType(.nickname).autocorrectionDisabled().onChange(of: name) { v in if v.count > 12 { name = String(v.prefix(12)) }; Store.name = name } }
+            Section {
+                ForEach(Skin.order, id: \.0) { l in LookRow(look: l, on: skin.name == l.0) { Host.fx(.hit("wood", 0.7)); skin.wear(l.0) } }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("View")
+                    Picker("View", selection: $skin.flat) { Text("At an angle").tag(false); Text("From above").tag(true) }.pickerStyle(.segmented)
+                }.padding(.vertical, 4)
+            } header: { Text("Look") } footer: { Text("Changes every game straight away.") }
             Section { Toggle("Sounds", isOn: $sound).onChange(of: sound) { Feel.sound = $0 }; VStack(alignment: .leading, spacing: 10) {
                     Text("Vibration")
                     Picker("Vibration", selection: $buzz) { ForEach(Feel.Buzz.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)

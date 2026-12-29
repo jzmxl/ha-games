@@ -38,17 +38,21 @@ struct GamesApp: App {
     @State private var left: Date?
     init() {
         Host.wire = { SocketWire() }; Host.fx = { Feel.shared.play($0) }; Host.toast = { Toaster.shared.show($0) }
+        Skin.shared.wear(UserDefaults.standard.string(forKey: "wear")) // the build's own pictures ask for a look by name
+    }
+    /// The parts of a screen that iOS draws.
+    static func dress() {
         let bar = UINavigationBarAppearance(); bar.configureWithOpaqueBackground(); bar.backgroundColor = UIColor(Ink.back); bar.shadowColor = .clear
         func soft(_ s: CGFloat, _ w: UIFont.Weight) -> UIFont { let f = UIFont.systemFont(ofSize: s, weight: w); return f.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: s) } ?? f }
         bar.titleTextAttributes = [.foregroundColor: UIColor(Ink.text), .font: soft(18, .semibold)]; bar.largeTitleTextAttributes = [.foregroundColor: UIColor(Ink.text), .font: soft(34, .bold)]
         UINavigationBar.appearance().standardAppearance = bar; UINavigationBar.appearance().scrollEdgeAppearance = bar; UINavigationBar.appearance().compactAppearance = bar
         UISegmentedControl.appearance().selectedSegmentTintColor = UIColor(Ink.purple); UISegmentedControl.appearance().backgroundColor = UIColor(Ink.raise)
-        UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: UIColor(Color(0x140A33)), .font: soft(14, .semibold)], for: .selected)
+        UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: UIColor(Ink.on), .font: soft(14, .semibold)], for: .selected)
         UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: UIColor(Ink.text), .font: soft(14, .medium)], for: .normal)
     }
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(router).preferredColorScheme(.dark).tint(Ink.purple).overlay(alignment: .top) { ToastView() }
+            Dressed().environmentObject(router).preferredColorScheme(.dark).overlay(alignment: .top) { ToastView() }
                 .onOpenURL { u in if let r = Router.read(u.absoluteString.replacingOccurrences(of: "hagames://", with: "https://x/")) { router.open(r) } }
                 .onAppear { if let s = UserDefaults.standard.string(forKey: "screen") { Shots.open(s, router) } }
         }
@@ -56,6 +60,11 @@ struct GamesApp: App {
             if p == .background { left = Date() } else if p == .active, let l = left { left = nil; NotificationCenter.default.post(name: Host.woke, object: Date().timeIntervalSince(l)) }
         }
     }
+}
+/// Builds every screen again when the look changes, so nothing keeps an old colour.
+struct Dressed: View {
+    @ObservedObject private var skin = Skin.shared
+    var body: some View { Root().id(skin.name).tint(Ink.purple) }
 }
 struct Root: View {
     @EnvironmentObject var router: Router

@@ -125,3 +125,4 @@ extension JSON: ExpressibleByIntegerLiteral, ExpressibleByArrayLiteral {
     public init(arrayLiteral a: JSON...) { self = .arr(a) }
 }
 extension JSON: ExpressibleByStringLiteral { public init(stringLiteral s: String) { self = .str(s) } }
+extension JSON: ExpressibleByDictionaryLiteral { public init(dictionaryLiteral a: (String, JSON)...) { self = .obj(Dictionary(a, uniquingKeysWith: { _, b in b })) } }

@@ -110,55 +110,6 @@ struct CheckersBoard: View {
         }
     }
 }
-private struct CheckersGrid: View {
-    @ObservedObject var play: CheckersPlay
-    @State private var drag: (id: Int, at: CGPoint)?
-    @State private var start: Int?
-    var body: some View {
-        GeometryReader { geo in
-            let n = play.g.n, side = min(geo.size.width, geo.size.height), u = side / CGFloat(n), can = play.movable, to = play.targets, must = play.mustJump
-            ZStack(alignment: .topLeading) {
-                ForEach(0..<n * n, id: \.self) { v in
-                    let i = spot(v), dark = (v % n + v / n) % 2 == 1
-                    ZStack {
-                        Rectangle().fill(dark ? Ink.raise : Ink.cell)
-                        if play.g.l?.a == i || play.g.l?.z == i { Rectangle().fill(Ink.purple.opacity(0.22)) }
-                        if to.contains(i) { Circle().fill(Ink.warn).frame(width: u * 0.3, height: u * 0.3) }
-                    }.frame(width: u, height: u).offset(x: CGFloat(v % n) * u, y: CGFloat(v / n) * u)
-                    .accessibilityElement().accessibilityLabel(label(i, v, to.contains(i))).accessibilityAddTraits(.isButton).accessibilityHidden(!dark).accessibilityAction { play.tap(i) }
-                }
-                ForEach(play.pieces) { p in
-                    let held = drag?.id == p.id, ring = p.at == play.sel && play.mine ? Ink.text : must && can.contains(p.at) ? Ink.warn : nil
-                    ZStack { Disc(p: Checkers.own(p.p), king: Checkers.king(p.p)); if let ring { Circle().stroke(ring, lineWidth: u * 0.07).padding(u * 0.05) } }
-                        .frame(width: u, height: u).scaleEffect(held ? 1.18 : 1).shadow(color: .black.opacity(held ? 0.5 : 0), radius: 9, y: 6)
-                        .position(held ? drag!.at : middle(p.at, u))
-                        .animation(held ? nil : .spring(response: 0.28, dampingFraction: 0.8), value: p.at).zIndex(held ? 9 : p.at == play.g.l?.z ? 5 : 1)
-                        .transition(.asymmetric(insertion: .identity, removal: .scale(scale: 0.2).combined(with: .opacity).animation(.easeIn(duration: 0.22)))).allowsHitTesting(false)
-                }
-            }
-            .frame(width: side, height: side, alignment: .topLeading).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous).inset(by: drag == nil ? 0 : -60))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { e in
-                if start == nil { start = cell(e.startLocation, u) ?? -1 }
-                guard let i = start, i >= 0, drag != nil || hypot(e.translation.width, e.translation.height) > 8 else { return }
-                if drag == nil { guard let p = play.pieces.first(where: { $0.at == i }), play.lift(i) else { start = -1; return }; drag = (p.id, e.location) }
-                drag?.at = CGPoint(x: e.location.x, y: e.location.y - u * 0.5)
-            }.onEnded { e in
-                let i = start; start = nil
-                if drag != nil { let z = cell(CGPoint(x: e.location.x, y: e.location.y - u * 0.5), u); drag = nil; if let i { withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { play.drop(i, on: z) } } } else if let i, i >= 0 { withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) { play.tap(i) } }
-            })
-            .frame(maxWidth: .infinity)
-        }.aspectRatio(1, contentMode: .fit)
-    }
-    private func spot(_ v: Int) -> Int { play.side == 1 ? play.g.b.count - 1 - v : v }
-    private func middle(_ i: Int, _ u: CGFloat) -> CGPoint { let v = spot(i), n = play.g.n; return CGPoint(x: (CGFloat(v % n) + 0.5) * u, y: (CGFloat(v / n) + 0.5) * u) }
-    private func cell(_ p: CGPoint, _ u: CGFloat) -> Int? { let n = play.g.n, x = Int((p.x / u).rounded(.down)), y = Int((p.y / u).rounded(.down)); return x >= 0 && y >= 0 && x < n && y < n ? spot(y * n + x) : nil }
-    private func label(_ i: Int, _ v: Int, _ to: Bool) -> String {
-        let p = play.g.b[i], n = play.g.n, who = p > 0 ? "\(play.names[Checkers.own(p)] == "You" ? "your" : play.names[Checkers.own(p)]) \(Checkers.king(p) ? "king" : "piece")" : "empty"
-        return "Row \(v / n + 1) column \(v % n + 1), \(who)\(to ? ", you can move here" : "")"
-    }
-}
-
 /// The bar across the top of every game: back, name, how to play.
 struct GameBar: ViewModifier {
     var title: String, game: Game, ask: String?, back: () -> Void

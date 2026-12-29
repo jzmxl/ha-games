@@ -4,7 +4,7 @@ import JavaScriptCore
 /// One copy of the shared game code, the same files the web version uses.
 final class Engine {
     let js: JSContext
-    static let files = ["base", "chess", "four", "cards", "ludo", "snakes", "darts", "carrom", "sea", "match", "art", "app"]
+    static let files = ["base", "chess", "four", "cards", "ludo", "snakes", "darts", "carrom", "sea", "match", "art", "looks", "director", "scenes", "app", "table"]
     init() {
         js = JSContext()!; js.exceptionHandler = { _, e in print("game code:", e?.toString() ?? "", e?.objectForKeyedSubscript("stack")?.toString() ?? "") }
         js.evaluateScript("var native = {}")
@@ -12,6 +12,16 @@ final class Engine {
     }
     @discardableResult func call(_ name: String, _ args: [Any] = []) -> JSValue? { js.objectForKeyedSubscript("A")?.objectForKeyedSubscript("app")?.invokeMethod(name, withArguments: args) }
     func text(_ name: String, _ args: [Any] = []) -> String { let v = call(name, args); return v?.isString == true ? v!.toString() : "null" }
+    /// The 3D tables' side of the code.
+    @discardableResult func table(_ name: String, _ args: [Any] = []) -> String { let v = js.objectForKeyedSubscript("A")?.objectForKeyedSubscript("T")?.invokeMethod(name, withArguments: args); return v?.isString == true ? v!.toString() : "" }
+    /// Opens a table and gives back its number.
+    func newTable(_ scene: String) -> Int { Int(js.objectForKeyedSubscript("A")?.objectForKeyedSubscript("T")?.invokeMethod("open", withArguments: [scene])?.toInt32() ?? 0) }
+    /// The movement from the last `table` call.
+    func numbers() -> [Float] {
+        guard let v = js.objectForKeyedSubscript("A")?.objectForKeyedSubscript("T")?.objectForKeyedSubscript("keys"), let c = js.jsGlobalContextRef, let o = JSValueToObject(c, v.jsValueRef, nil) else { return [] }
+        let n = JSObjectGetTypedArrayLength(c, o, nil); guard n > 0, let p = JSObjectGetTypedArrayBytesPtr(c, o, nil) else { return [] }
+        return Array(UnsafeBufferPointer(start: p.assumingMemoryBound(to: Float.self), count: n))
+    }
     func json(_ name: String, _ args: [Any] = []) -> JSON { JSON(text(name, args)) ?? .null }
     /// Lets the game code call something in the app. `f` has to be an @convention(block) closure.
     func give<Block>(_ name: String, _ f: Block) { js.objectForKeyedSubscript("native")?.setObject(unsafeBitCast(f, to: AnyObject.self), forKeyedSubscript: name as NSString) }
@@ -37,9 +47,11 @@ final class ArcadePlay: ObservableObject {
     struct Start { var kind = "bot", level = "medium", n = 2, code = "", fresh = false }
     let game: Game
     @Published private(set) var s = ArcSnap()
-    @Published private(set) var film: (shown: Date, film: Film)?
+    /// The same as `s`, as the shared code wrote it.
+    private(set) var raw = ""
+    var code3: Engine { engine }
     var refused: (String) -> Void = { _ in }
-    private var engine: Engine!, wires: [Int: Wire] = [:], dead = false, watch: NSObjectProtocol?, filmTick: Ticker?, robot: Ticker?, last = ""
+    private var engine: Engine!, wires: [Int: Wire] = [:], dead = false, watch: NSObjectProtocol?, robot: Ticker?
     var k: String { game.rawValue }
 
     init(_ game: Game, _ start: Start) {
@@ -74,29 +86,18 @@ final class ArcadePlay: ObservableObject {
         w.open(Host.socket("/play/\(path)/table?t=\(code)\(fresh ? "&new=1" : "")"))
     }
     private func refresh() {
-        guard !dead, let j = JSON(engine.text("snap")) else { return }
+        guard !dead else { return }
+        let t = engine.text("snap"); guard let j = JSON(t) else { return }
         let x = ArcSnap(j)
         if !x.refused.isEmpty { let why = x.refused; dead = true; DispatchQueue.main.async { self.refused(why) }; return }
         if x.kind == "net", x.code != s.code { Store.remember(k, x.code) }
-        let key = "\(x.id)/\(x.m)"
-        if x.playing, key != last {
-            let was = last; last = key; film = nil; filmTick = nil
-            if game == .carrom, !was.isEmpty, let f = Film(engine.json("replay")) { roll(f) }
-        }
+        raw = t
         s = x
-    }
-    /// Plays the last carrom shot back.
-    private func roll(_ f: Film) {
-        let start = uptime(); film = (Date(), f); var n = 0
-        filmTick = Ticker(every: 1 / 60) { [weak self] in
-            guard let self else { return }
-            let k = Int((uptime() - start) * 60)
-            while n < f.ev.count, f.ev[n].0 <= k { let e = f.ev[n]; n += 1; Host.fx(e.1 == 2 ? .pot : .knock(e.2)) }
-            if k >= f.frames.count { self.filmTick = nil; self.film = nil }
-        }
     }
     private func noise(_ n: String) {
         let map: [String: Fx] = ["place": .place, "jump": .jump, "crown": .crown, "card": .card, "bad": .bad, "win": .win, "lose": .lose, "lock": .lock, "tick": .tick, "dice": .dice, "dart": .dart, "splash": .splash, "boom": .boom, "deal": .deal, "turn": .turn]
+        // The 3D tables make these themselves, as things land.
+        if game != .cards, ["place", "jump", "dice", "dart", "splash", "boom", "card"].contains(n) { return }
         if let f = map[n] { Host.fx(f) }
     }
 
@@ -106,5 +107,5 @@ final class ArcadePlay: ObservableObject {
     /// When the time for this go runs out, on the phone's own clock.
     var due: Double { uptime() + (s.due - Double(now())) / 1000 }
     func leave() { act("leave"); if s.kind == "net" { Store.remember(k, nil) }; close() }
-    func close() { guard !dead else { return }; act("close"); dead = true; robot = nil; filmTick = nil; wires.values.forEach { $0.close() }; wires = [:] }
+    func close() { guard !dead else { return }; act("close"); dead = true; robot = nil; wires.values.forEach { $0.close() }; wires = [:] }
 }
