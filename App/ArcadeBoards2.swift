@@ -285,17 +285,8 @@ struct CarromBoard: View {
                 ZStack {
                     CarromWood().frame(width: side, height: side)
                     TimelineView(.animation(minimumInterval: nil, paused: play.film == nil)) { time in
-                        // Worked out here, not inside the drawing, so each tick is a new picture.
-                        let now = play.film.map { (film: $0.film, n: $0.film.at(time.date.timeIntervalSince($0.shown))) }
-                        Canvas { c, size in
-                            c.translateBy(x: size.width / 2, y: size.height / 2); c.scaleBy(x: k, y: k)
-                            if let f = now {
-                                for i in 0..<20 { if let p = f.film.spot(f.n, i) { man(&c, i, p.0, p.1) } }
-                            } else {
-                                for m in men { man(&c, m.i, m.x, m.y) }
-                                if ready { shot(&c); var d = c; d.opacity = clear ? 1 : 0.4; man(&d, 19, x, base) }
-                            }
-                        }
+                        // The frame is worked out here, not inside the drawing, so each tick is a new picture.
+                        coins(still(time.date), k)
                     }.frame(width: side, height: side)
                 }
                 .contentShape(Rectangle())
@@ -317,6 +308,16 @@ struct CarromBoard: View {
             Slider(value: $x, in: -reach...reach, step: 1) { Text("Slide the striker") }.labelsHidden().tint(Ink.line).padding(.horizontal, 26).opacity(ready ? 1 : 0).disabled(!ready)
         }
         .onAppear { x = (s.v["x"].double ?? 0).rounded() }.onChange(of: "\(s.id)/\(s.m)") { _ in x = (play.s.v["x"].double ?? 0).rounded(); pull = nil }
+    }
+    private func still(_ d: Date) -> (film: Film, n: Int)? { play.film.map { f in (film: f.film, n: f.film.at(d.timeIntervalSince(f.shown))) } }
+    private func coins(_ f: (film: Film, n: Int)?, _ k: CGFloat) -> some View {
+        Canvas { c, size in
+            c.translateBy(x: size.width / 2, y: size.height / 2); c.scaleBy(x: k, y: k)
+            if let f { for i in 0..<20 { if let p = f.film.spot(f.n, i) { man(&c, i, p.0, p.1) } } } else {
+                for m in men { man(&c, m.i, m.x, m.y) }
+                if ready { shot(&c); var d = c; d.opacity = clear ? 1 : 0.4; man(&d, 19, x, base) }
+            }
+        }
     }
     /// Which way and how hard the striker will go.
     private func power() -> (x: Double, y: Double, w: Double)? {
